@@ -46,3 +46,51 @@ footer{font:8px 'Courier New',monospace;letter-spacing:.08em}
 .project-home{padding:22px;border:1px solid #dce2e5;border-radius:9px;background:var(--panel)}.project-home[hidden]{display:none}.project-home-intro h3{margin:0;font-size:18px}.project-home-intro p{margin:6px 0 16px;color:#68727c;font-size:11px}.project-create-form{display:flex;gap:8px;max-width:460px;margin-bottom:15px}.project-create-form input{flex:1;min-width:0;height:36px;border:1px solid #cfdde4;border-radius:5px;background:#fff;padding:0 10px;font-size:11px}.project-home-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:9px}.project-home-card{display:flex;flex-direction:column;gap:7px;padding:13px;border:1px solid #dce4e8;border-radius:6px;background:#fff}.project-home-card>strong{font-size:12px}.project-home-card>span,.project-home-empty{font-size:9px;color:#6c7780}.project-home-card>div{display:flex;gap:6px;margin-top:4px}.project-home-card button{min-height:30px;font-size:9px}.active-project-title{font-size:13px;font-weight:700}.project-controls{display:flex;align-items:center;justify-content:flex-end;gap:8px;min-width:0}.game-card-meta{justify-content:center;align-items:center;flex-wrap:wrap}.conference-game-title{flex:1 0 100%;text-align:center;font-size:9px;color:#46545e}.game-card-teams{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}.game-team-stack{display:flex;flex-direction:column;align-items:flex-start;gap:3px}.game-team-stack:last-child{align-items:flex-end}.game-team-record{padding-left:25px;color:#77828a;font:8px 'Courier New',monospace;font-weight:400}.game-card-score-actions{display:flex;flex-direction:column;align-items:center;gap:1px}.game-card-actions{justify-content:center;margin-top:3px}.bracket-team-line{display:flex;align-items:center;justify-content:space-between;gap:8px}.bracket-team-line .game-team-label{min-width:0}.bracket-score{flex:none;margin-left:auto}.bracket-winner{display:flex;align-items:center;justify-content:flex-end;gap:7px;margin-top:4px;padding-top:5px;border-top:1px solid #e5eaed}.bracket-winner>small{font:7px 'Courier New',monospace;letter-spacing:.06em;color:#68727c}.bracket-winner .game-team-label{font-weight:800;color:#314b5a}
 
 .project-home[hidden]{display:none!important}.project-home:not([hidden]){display:block}.game-card-teams>.game-team-stack{min-width:0}.game-card-score-actions .editable-score{justify-content:center}.game-card-meta .rivalry-flag,.game-card-meta .neutral-tag{flex:0 0 auto}
+
+.header-brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.site-home-link {
+  display: grid;
+  place-items: center;
+  min-width: 36px;
+  min-height: 44px;
+  border-radius: 6px;
+  color: var(--bg);
+  font-size: 24px;
+  line-height: 1;
+  text-decoration: none;
+}
+
+.site-home-link:hover {
+  background: rgba(255, 249, 237, .15);
+}
+
+.site-home-link:focus-visible {
+  outline: 2px solid var(--bg);
+  outline-offset: 2px;
+}
+
+@media (max-width: 440px) {
+  .topbar {
+    height: auto;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    row-gap: 2px;
+    padding-block: 8px 0;
+  }
+
+  .topbar .profile {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .topbar .main-nav {
+    grid-column: 1 / -1;
+    justify-content: space-between;
+    min-height: 32px;
+  }
+}
