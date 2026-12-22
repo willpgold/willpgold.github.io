@@ -56,17 +56,18 @@ footer{font:8px 'Courier New',monospace;letter-spacing:.08em}
 .site-home-link {
   display: grid;
   place-items: center;
-  min-width: 36px;
+  min-width: 52px;
   min-height: 44px;
-  border-radius: 6px;
-  color: var(--bg);
+  border-radius: 3px;
+  background: #fff;
+  color: #000;
   font-size: 24px;
   line-height: 1;
   text-decoration: none;
 }
 
 .site-home-link:hover {
-  background: rgba(255, 249, 237, .15);
+  background: #eee;
 }
 
 .site-home-link:focus-visible {
