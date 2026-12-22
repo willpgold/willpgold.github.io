@@ -1,12 +1,36 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>My website</title>
-  </head>
-  <body>
-    <h1>Welcome to my website</h1>
-    <p>I’m just getting started. More soon!</p>
-  </body>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#b42200">
+  <title>Will Gold — College Football Simulations</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    :root{--cream:#fff9ed;--red:#b42200;--gold:#c9a33a;--blue:#6d9bb8;--ink:#292d32;--muted:#66717a;--line:#e5dfd2;--card:#fffdf8}
+    *{box-sizing:border-box}body{margin:0;background:var(--cream);color:var(--ink);font-family:Montserrat,Arial,sans-serif}a{color:inherit}
+    .topbar{height:76px;background:var(--red);display:flex;align-items:center;padding:0 max(calc((100vw - 1080px)/2),6vw)}
+    .brand{display:flex;align-items:center;gap:10px;text-decoration:none}.brand-gold{padding:6px 9px;border:3px solid var(--gold);border-radius:6px;background:var(--cream);color:var(--gold);font-size:22px;font-weight:900;letter-spacing:.02em}.brand-sims{color:var(--cream);font-size:21px;font-weight:700;letter-spacing:.05em}
+    main{max-width:1080px;margin:0 auto;padding:82px 24px 70px}.eyebrow{display:flex;align-items:center;gap:9px;color:#626b73;font:700 10px 'Courier New',monospace;letter-spacing:.12em}.dot{width:8px;height:8px;border-radius:50%;background:var(--blue)}
+    h1{max-width:750px;margin:20px 0 15px;font-size:clamp(40px,7vw,72px);line-height:1.03;letter-spacing:-.065em}h1 span{color:var(--blue)}.intro{max-width:620px;margin:0;color:var(--muted);font-size:15px;line-height:1.75}
+    .feature{display:grid;grid-template-columns:1fr auto;align-items:center;gap:30px;margin-top:47px;padding:26px 28px;border:1px solid var(--line);border-radius:12px;background:var(--card);box-shadow:0 8px 26px #4b64700a}.feature-label{color:#77828a;font:700 9px 'Courier New',monospace;letter-spacing:.12em}.feature h2{margin:8px 0 6px;font-size:21px;letter-spacing:-.035em}.feature p{margin:0;color:var(--muted);font-size:12px;line-height:1.6}
+    .button{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:46px;padding:0 18px;border-radius:5px;background:var(--red);color:var(--cream);text-decoration:none;font-size:11px;font-weight:800;white-space:nowrap}.button:hover{filter:brightness(1.08)}.arrow{font-size:16px}footer{margin-top:60px;padding-top:16px;border-top:1px solid var(--line);color:#858d92;font-size:9px;letter-spacing:.04em}
+    @media(max-width:620px){main{padding-top:58px}.feature{grid-template-columns:1fr;gap:18px;padding:21px}.feature .button{width:100%}.intro{font-size:13px}}
+  </style>
+</head>
+<body>
+  <header class="topbar"><a class="brand" href="./" aria-label="Will Gold home"><span class="brand-gold">GOLD</span><span class="brand-sims">SIMS</span></a></header>
+  <main>
+    <div class="eyebrow"><span class="dot"></span> WILL GOLD · PROJECTS</div>
+    <h1>Welcome to <span>my world of college football.</span></h1>
+    <p class="intro">A home for college football simulations and season projects. Start with GOLD SIMS, a game and season simulator built around custom team ratings, schedules, rankings, and playoffs.</p>
+    <section class="feature" aria-labelledby="gold-sims-title">
+      <div><span class="feature-label">COLLEGE FOOTBALL SIMULATOR</span><h2 id="gold-sims-title">GOLD SIMS</h2><p>Run a game drive by drive or build a full season with editable teams, conferences, rankings, and postseason brackets.</p></div>
+      <a class="button" href="./sim/">Open GOLD SIMS <span class="arrow" aria-hidden="true">↗</span></a>
+    </section>
+    <footer>Built by Will Gold · College football, your way.</footer>
+  </main>
+</body>
 </html>
