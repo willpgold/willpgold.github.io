@@ -47,21 +47,26 @@ footer{font:8px 'Courier New',monospace;letter-spacing:.08em}
 
 .project-home[hidden]{display:none!important}.project-home:not([hidden]){display:block}.game-card-teams>.game-team-stack{min-width:0}.game-card-score-actions .editable-score{justify-content:center}.game-card-meta .rivalry-flag,.game-card-meta .neutral-tag{flex:0 0 auto}
 
+.topbar {
+  position: relative;
+}
+
 .header-brand {
   display: flex;
   align-items: center;
-  gap: 8px;
 }
 
 .site-home-link {
+  position: absolute;
+  left: 8px;
   display: grid;
   place-items: center;
-  min-width: 52px;
-  min-height: 44px;
+  width: 32px;
+  height: 28px;
   border-radius: 3px;
   background: #fff;
   color: #000;
-  font-size: 24px;
+  font-size: 20px;
   line-height: 1;
   text-decoration: none;
 }
@@ -73,6 +78,12 @@ footer{font:8px 'Courier New',monospace;letter-spacing:.08em}
 .site-home-link:focus-visible {
   outline: 2px solid var(--bg);
   outline-offset: 2px;
+}
+
+@media (max-width: 780px) {
+  .header-brand {
+    padding-left: 36px;
+  }
 }
 
 @media (max-width: 440px) {
