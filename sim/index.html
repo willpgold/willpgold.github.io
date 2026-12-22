@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#b42200" />
+  <title>GOLD SIMS — College Football Simulator</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#" aria-label="GOLD SIMS home"><span class="brand-gold">GOLD</span><span class="brand-name">SIMS</span></a>
+    <nav class="main-nav" aria-label="Main navigation"><a class="active" href="#simulator">Game simulator</a><a href="#season-workspace">Seasons</a><a href="#team-management">Teams</a><a href="#rankings">Rankings</a></nav>
+    <button class="profile" aria-label="Profile"><span>WG</span><i></i></button>
+  </header>
+
+  <main id="simulator">
+    <section class="intro">
+      <div>
+        <div class="eyebrow"><span class="live-dot"></span> COLLEGE FOOTBALL · GAME SIMULATOR</div>
+        <h1>Welcome to <i>your</i><br><span>College Football world</span></h1>
+        <p>Set the matchup, then run the game or watch it unfold drive by drive.</p>
+      </div>
+      <div class="season-stamp"><span>GAME FORMAT</span><strong>4 × 15:00</strong><span>OVERTIME IF TIED</span></div>
+    </section>
+
+    <section class="sim-layout">
+      <div class="setup-card">
+        <div class="card-heading"><div><span class="step">01</span><h2>Set up the matchup</h2></div><span class="status"><span></span> READY</span></div>
+        <div class="form-row"><label for="home-team">HOME TEAM</label><label for="away-team">AWAY TEAM</label></div>
+        <div class="team-selects">
+          <div class="select-wrap"><span class="team-mini home-mini" id="home-mini">TEX</span><select id="home-team" aria-label="Home team"></select><span class="chevron">⌄</span></div>
+          <span class="at-sign">VS</span>
+          <div class="select-wrap"><span class="team-mini away-mini" id="away-mini">OU</span><select id="away-team" aria-label="Away team"></select><span class="chevron">⌄</span></div>
+        </div>
+
+        <div class="venue-line"><span class="venue-icon">⌂</span><div><span class="venue-title">VENUE</span><strong id="venue-name">DKR Memorial Stadium · Home field advantage</strong></div></div>
+        <div class="venue-choice" role="group" aria-label="Game venue">
+          <label class="venue-option"><input type="radio" name="venue" value="home" checked><span>Home stadium</span></label>
+          <label class="venue-option"><input type="radio" name="venue" value="neutral"><span>Neutral site</span></label>
+        </div>
+
+        <div class="divider"></div>
+        <div class="settings-head"><div><span class="step">02</span><h2>Team ratings</h2></div><span class="settings-note">EDITABLE FOR THIS GAME</span></div>
+        <div class="rating-grid">
+          <div class="rating-team"><div class="rating-team-name"><span class="rating-logo home-logo" id="home-rating-logo">TEX</span><strong id="home-rating-name">Texas</strong></div><div class="rating-inputs"><div class="setting"><label for="home-attack">ATTACK</label><input id="home-attack" type="number" min="0" max="100" value="89"></div><div class="setting"><label for="home-defense">DEFENSE</label><input id="home-defense" type="number" min="0" max="100" value="82"></div></div></div>
+          <div class="rating-team"><div class="rating-team-name"><span class="rating-logo away-logo" id="away-rating-logo">OU</span><strong id="away-rating-name">Oklahoma</strong></div><div class="rating-inputs"><div class="setting"><label for="away-attack">ATTACK</label><input id="away-attack" type="number" min="0" max="100" value="83"></div><div class="setting"><label for="away-defense">DEFENSE</label><input id="away-defense" type="number" min="0" max="100" value="87"></div></div></div>
+        </div>
+        <p class="fineprint">Ratings are 0–100. Home field adjusts ratings before calculating each team’s y value.</p>
+        <div class="action-buttons">
+          <button class="run-button" id="run-sim"><span class="play-icon">▶</span><span>Simulate game</span><span class="button-arrow">↗</span></button>
+          <button class="watch-button" id="watch-sim"><span>▤</span> Watch simulation</button>
+        </div>
+        <p class="error-message" id="setup-error" role="alert" hidden></p>
+      </div>
+
+      <div class="result-card" id="results" aria-live="polite">
+        <div class="result-top"><div><span class="step">03</span><span class="result-label">GAME RESULT</span></div><span class="week-tag" id="result-status">AWAITING KICKOFF</span></div>
+        <div class="scoreboard">
+          <div class="score-team"><span class="team-badge home-badge" id="home-badge">TEX</span><strong id="home-result-name">TEXAS</strong></div>
+          <div class="score-center"><div class="score-number"><span id="home-score">—</span><b>–</b><span id="away-score">—</span></div><small id="score-label">FINAL</small></div>
+          <div class="score-team away-team"><span class="team-badge away-badge" id="away-badge">OU</span><strong id="away-result-name">OKLAHOMA</strong></div>
+        </div>
+        <div class="result-meta"><span id="result-venue">AUSTIN, TX</span><span id="result-y">y · — / —</span><span id="result-period">—</span></div>
+        <div class="result-divider"></div>
+        <div class="plays-header"><div><span class="play-live"></span><strong>DRIVE LOG</strong></div><span id="play-count">RUN OR WATCH A GAME</span></div>
+        <div class="play-list" id="play-list"><div class="empty-state"><span class="empty-ball">🏈</span><strong>Ready for kickoff.</strong><span>Drive-by-drive results will appear here when you watch a game.</span></div></div>
+        <button class="share-button" id="rerun" disabled>↻ &nbsp; Simulate another game</button>
+      </div>
+    </section>
+
+    <section class="season-workspace" id="season-workspace" aria-labelledby="season-workspace-title">
+      <div class="workspace-heading">
+        <div><div class="eyebrow"><span class="live-dot"></span> PROJECT SEASON MANAGER</div><h2 id="season-workspace-title">Build a season.</h2><p>Projects keep their teams, settings, and season history separate in this browser.</p></div>
+        <div id="project-heading-controls" class="project-controls" hidden><span id="active-project-title" class="active-project-title"></span><button id="leave-project" class="secondary-button" type="button">← All projects</button><select id="project-select" aria-label="Select project" hidden></select></div>
+      </div>
+      <div id="project-home" class="project-home"></div>
+      <div id="project-empty" class="empty-project" hidden><strong>No project selected.</strong><span>Create a project to begin editing teams and starting seasons.</span></div>
+      <div id="project-content" hidden>
+        <div class="workspace-tabs" role="tablist" aria-label="Project sections"><button class="workspace-tab active" data-target="season-setup-panel" role="tab">Season setup</button><button class="workspace-tab" data-target="team-management" role="tab">Teams & conferences</button><button class="workspace-tab" data-target="season-progress-panel" role="tab">Season center</button><button class="workspace-tab" data-target="history-panel" role="tab">History</button></div>
+        <section class="workspace-panel active" id="season-setup-panel" aria-labelledby="setup-heading">
+          <div class="section-heading"><div><span class="step">01</span><h3 id="setup-heading">Season settings</h3></div><span id="project-season-label" class="soft-label"></span></div>
+          <div class="settings-grid">
+            <label class="field-label">SEASON YEAR<input id="season-year" type="number" min="1900" max="2200"></label>
+            <label class="field-label">GAME RESULTS<select id="game-mode"><option value="choose">Choose weekly</option><option value="automatic">Automatic</option><option value="manual">Manual scores</option></select></label>
+            <label class="field-label">RANKINGS<select id="ranking-mode"><option value="automatic">Automatic</option><option value="manual">Manual each week</option></select></label>
+            <label class="field-label">TEAMS RANKED<input id="ranked-count" type="number" min="1" max="138" value="25"></label>
+            <label class="field-label">RATING CHANGES<select id="rating-mode"><option value="automatic">Automatic each new season</option><option value="manual">Keep/edit ratings manually</option></select></label>
+            <label class="field-label">MAIN PLAYOFF SIZE<select id="playoff-size"><option>4</option><option>8</option><option selected>12</option><option>16</option><option>24</option><option value="custom">Custom</option></select></label>
+            <label class="field-label custom-size-field" hidden>PLAYOFF TEAMS<input id="custom-playoff-size" type="number" min="2" max="138" value="12"></label>
+            <label class="field-label">GROUP OF 6 PLAYOFF<select id="g6-size"><option value="0">Off</option><option value="1">1 per conference</option><option value="2">2 per conference</option><option value="custom">Custom</option></select></label>
+            <label class="field-label g6-custom-field" id="g6-custom-field" hidden>TEAMS PER CONFERENCE<input id="g6-custom-count" type="number" min="1" max="10" value="1"></label>
+            <label class="field-label">GROUP OF 6 MAIN-PLAYOFF TEAMS<select id="g6-routing"><option value="main">May enter the main playoff</option><option value="g6">Route to Group of 6 playoff</option></select></label>
+            <label class="check-setting"><input id="conference-championships" type="checkbox" checked><span>Conference championship games</span></label>
+            <label class="check-setting"><input id="bowls-enabled" type="checkbox"><span>Non-playoff bowl games</span></label>
+          </div>
+          <div class="autobid-box"><div><strong>CONFERENCE AUTO-BIDS</strong><span>Conference champions replace the lowest-ranked playoff teams.</span></div><div class="autobid-controls"><div id="autobid-conferences" class="checkbox-chips"></div><button type="button" id="autobid-other" class="secondary-button">Other conferences…</button></div></div>
+          <div id="season-setup-message" class="inline-message" role="status"></div>
+          <div class="setup-actions"><button id="start-season" class="primary-button">Generate schedule & start season</button><button id="regenerate-schedule" class="secondary-button" hidden>Regenerate schedule before Week 1</button><span>12 regular-season games · target 13 weeks</span></div>
+        </section>
+
+        <section class="workspace-panel" id="team-management" aria-labelledby="team-heading" hidden>
+          <div class="section-heading"><div><span class="step">02</span><h3 id="team-heading">Teams & conferences</h3></div><span id="team-edit-status" class="soft-label"></span></div>
+          <div class="editor-toolbar"><input id="team-search" type="search" placeholder="Search teams" aria-label="Search teams"><select id="team-filter"><option value="all">All conferences</option></select><div class="add-team-controls"><select id="fcs-team-select" aria-label="FCS team to add"><option value="">Add an FCS team…</option></select><button id="add-fcs-team" class="secondary-button">Add team</button><button id="add-custom-team" class="secondary-button">Add custom team</button></div></div>
+          <div class="conference-tools"><div class="section-heading compact"><strong>Conferences</strong><span>Choose power status, rename, create, or remove conferences.</span></div><div id="conference-editor" class="conference-editor"></div><div class="create-conference"><input id="new-conference-name" maxlength="40" placeholder="New conference name"><button id="create-conference" class="secondary-button">Create conference</button></div><details class="division-editor"><summary>Split or combine a conference division</summary><div class="division-form"><label class="field-label">CONFERENCE<select id="division-conference"></select></label><div id="division-split-controls" class="division-split-controls"></div></div></details></div>
+          <div class="team-editor-wrap"><table class="team-editor-table"><thead><tr><th>TEAM</th><th>CONFERENCE</th><th>DIVISION</th><th>ATTACK</th><th>DEFENSE</th><th>RIVALS (RANKED)</th><th>TEAM TOOLS</th></tr></thead><tbody id="team-editor-rows"></tbody></table></div>
+          <div id="team-editor-message" class="inline-message" role="status"></div>
+        </section>
+
+        <section class="workspace-panel" id="season-progress-panel" aria-labelledby="progress-heading" hidden>
+          <div class="section-heading"><div><span class="step">03</span><h3 id="progress-heading">Season center</h3></div><div id="season-progress-status" class="soft-label"></div></div>
+          <div id="season-empty-state" class="empty-project"><strong>No active season.</strong><span>Set the season options and generate a schedule to begin.</span></div>
+          <div id="season-live-content" hidden>
+            <div class="week-toolbar"><div><span id="current-week-label" class="week-tag"></span><strong id="week-title"></strong></div><div><label class="field-label week-mode">THIS WEEK<select id="week-game-mode"><option value="automatic">Simulate results</option><option value="manual">Enter scores</option></select></label><button id="simulate-all-games" class="primary-button">Simulate all games</button><button id="advance-week" class="secondary-button" hidden>Lock rankings & continue</button></div></div>
+            <div id="week-message" class="inline-message" role="status"></div>
+            <div class="week-layout"><div><div class="week-games-heading"><h4>Top matchups</h4><span id="top-matchups-note"></span></div><div id="top-matchups" class="game-list"></div><div class="week-games-heading"><h4>Other games</h4><span>BYEs shown at the end</span></div><div id="other-games" class="game-list"></div><div id="bye-list" class="bye-list"></div></div><aside class="week-side-panel"><h4>Overall rankings</h4><div id="weekly-rankings" class="compact-rankings"></div><div id="manual-ranking-panel" hidden><h4>Set this week’s rankings</h4><p>Set a unique position for any teams you want included; leave the others blank.</p><div id="manual-ranking-list"></div><button id="save-manual-rankings" class="secondary-button">Save weekly rankings</button></div><h4>Conference standings</h4><div id="conference-standings" class="standings-list"></div></aside></div>
+            <section id="conference-finals-panel" class="postseason-panel" hidden><div class="section-heading"><h3>Conference championships</h3><span id="conference-finals-status" class="soft-label"></span></div><div id="conference-finals" class="game-list"></div></section>
+            <section id="playoff-panel" class="postseason-panel" hidden><div class="section-heading"><h3>Playoffs</h3><span id="playoff-status" class="soft-label"></span></div><div id="playoff-bracket" class="bracket-grid"></div></section>
+            <section id="g6-playoff-panel" class="postseason-panel" hidden><div class="section-heading"><h3>Group of 6 Playoff</h3><span id="g6-playoff-status" class="soft-label"></span></div><div id="g6-bracket" class="bracket-grid"></div></section>
+            <section id="bowl-panel" class="postseason-panel" hidden><div class="section-heading"><h3>Non-playoff bowls</h3><span id="bowl-status" class="soft-label"></span></div><div id="bowl-games" class="game-list"></div></section>
+            <button id="start-next-season" class="primary-button" hidden>Save season history & start next year</button>
+          </div>
+        </section>
+
+        <section class="workspace-panel" id="history-panel" aria-labelledby="history-heading" hidden>
+          <div class="section-heading"><div><span class="step">04</span><h3 id="history-heading">Project history</h3></div><span id="history-project-name" class="soft-label"></span></div><div id="project-history" class="history-content"></div>
+        </section>
+      </div>
+    </section>
+
+    <section class="rankings-section" id="rankings" aria-labelledby="rankings-title">
+      <div class="rankings-intro">
+        <div>
+          <div class="eyebrow"><span class="live-dot"></span> AUTOMATIC RANKING MODEL</div>
+          <h2 id="rankings-title">Week 0 rankings.</h2>
+          <p>Preseason order starts from team ratings. After each week, the hybrid model ranks all 138 baseline teams using results, schedule strength, Elo, and point differential.</p>
+        </div>
+        <div class="ranking-count"><span>DEFAULT POLL</span><strong>TOP 25</strong><small>All teams are scored</small></div>
+      </div>
+      <div class="rankings-grid">
+        <div class="ranking-table-card">
+          <div class="ranking-table-head">
+            <div><span class="week-tag">WEEK 0</span><strong>PRESEASON RANKING</strong></div>
+            <span class="demo-roster">2026 FBS BASELINE · 138 TEAMS</span>
+          </div>
+          <div class="ranking-table-scroll">
+            <table class="ranking-table">
+              <thead><tr><th scope="col">RANK</th><th scope="col">TEAM</th><th scope="col">CONFERENCE</th><th scope="col">O/D</th><th scope="col">ELO</th></tr></thead>
+              <tbody id="ranking-rows"></tbody>
+            </table>
+          </div>
+          <p class="ranking-footnote">Week 0 sorts by starting Elo. The six existing demo ratings are preserved; other defaults are seeded from 2026 scoring offense and defense and remain editable.</p>
+        </div>
+        <aside class="ranking-model-card" aria-label="Ranking model settings">
+          <div class="model-card-label">WEEKLY COMPOSITE</div>
+          <div class="weight-row"><span>Results · win percentage</span><strong>45%</strong><i style="--weight:45%"></i></div>
+          <div class="weight-row"><span>Schedule strength</span><strong>20%</strong><i style="--weight:20%"></i></div>
+          <div class="weight-row"><span>Current Elo</span><strong>25%</strong><i style="--weight:25%"></i></div>
+          <div class="weight-row"><span>Point differential · capped at 21</span><strong>10%</strong><i style="--weight:10%"></i></div>
+          <div class="model-divider"></div>
+          <div class="elo-settings">
+            <div><span>ELO UPDATE</span><strong>K = 32</strong></div>
+            <div><span>WIN CURVE</span><strong>140-point scale</strong></div>
+            <div><span>HOME FIELD</span><strong>+33 Elo</strong></div>
+            <div><span>SEASON CARRYOVER</span><strong>25%</strong></div>
+          </div>
+          <div class="g6-rule"><b>GROUP OF 6 RANKING ACCESS</b><span>Top 15 Elo win to enter Top 10 · Top 10 Elo win to enter Top 5</span></div>
+        </aside>
+      </div>
+      <div class="logo-review-card" aria-labelledby="logo-review-title">
+        <div class="logo-review-head"><div><span class="step">LOGO LIBRARY</span><h3 id="logo-review-title">Team logos by conference</h3></div><span>2026 FBS BASELINE · 138 TEAMS</span></div>
+        <div class="logo-conference-list" id="team-logo-gallery"></div>
+      </div>
+    </section>
+
+    <footer id="about"><span>GOLD SIMS <i>·</i> EVERY DRIVE COUNTS.</span><span>RATINGS AND RESULTS ARE PROJECT-EDITABLE</span></footer>
+  </main>
+
+  <dialog class="watch-dialog" id="watch-dialog" aria-labelledby="watch-title">
+    <div class="dialog-head"><div><span class="eyebrow"><span class="live-dot"></span> LIVE SIMULATION</span><h2 id="watch-title">Game in progress</h2></div><button class="close-dialog" id="close-dialog" aria-label="Close simulation">×</button></div>
+    <div class="dialog-matchup"><span id="watch-home-name">TEXAS</span><b>vs</b><span id="watch-away-name">OKLAHOMA</span></div>
+    <div class="watch-log" id="watch-log" aria-live="polite"></div>
+    <div class="watch-final" id="watch-final" hidden></div>
+  </dialog>
+  <dialog class="autobid-dialog" id="autobid-dialog"><h3>Other conference auto-bids</h3><p>Select additional conferences whose champions receive automatic bids.</p><div id="autobid-other-list" class="checkbox-chips"></div><div class="dialog-actions"><button type="button" id="autobid-other-save" class="primary-button">Save selections</button><button type="button" id="autobid-other-cancel" class="secondary-button">Cancel</button></div></dialog>
+  <script src="teams.js"></script>
+  <script src="fcs-logos.js"></script>
+  <script src="rankings.js"></script>
+  <script src="app.js"></script>
+  <script src="season.js"></script>
+</body>
+</html>
