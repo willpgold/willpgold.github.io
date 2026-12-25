@@ -200,3 +200,14 @@ footer{font:8px 'Courier New',monospace;letter-spacing:.08em}
   grid-column: 2;
   grid-row: 1;
 }
+
+.sport-badge {
+  margin-inline-start: 10px;
+  padding: 5px 8px;
+  border: 1px solid #000;
+  border-radius: 6px;
+  background: var(--bg);
+  color: #000;
+  font: 700 12px Montserrat, Arial, sans-serif;
+  letter-spacing: .04em;
+}
