@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#b42200" />
+  <title>Individual Game | GOLD SIMS</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css?v=5c22197" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="header-brand">
+      <a class="site-home-link" href="../" aria-label="Back to the GOLD SITES homepage" title="Back to homepage"><span aria-hidden="true">←</span></a>
+      <a class="brand" href="./" aria-label="GOLD SIMS hub"><span class="brand-gold">GOLD</span><span class="brand-name">SIMS</span></a>
+    </div>
+    <nav class="main-nav hub-nav" aria-label="Main navigation"><a href="./">GOLD SIMS</a></nav>
+  </header>
+
+  <main id="simulator">
+    <section class="intro">
+      <div>
+        <div class="eyebrow"><span class="live-dot"></span> COLLEGE FOOTBALL · GAME SIMULATOR</div>
+        <h1>Welcome to <i>your</i><br><span>College Football world</span></h1>
+        <p>Set the matchup, then run the game or watch it unfold drive by drive.</p>
+      </div>
+      <div class="season-stamp"><span>GAME FORMAT</span><strong>4 × 15:00</strong><span>OVERTIME IF TIED</span></div>
+    </section>
+
+    <section class="sim-layout">
+      <div class="setup-card">
+        <div class="card-heading"><div><span class="step">01</span><h2>Set up the matchup</h2></div><span class="status"><span></span> READY</span></div>
+        <div class="form-row"><label for="home-team">HOME TEAM</label><label for="away-team">AWAY TEAM</label></div>
+        <div class="team-selects">
+          <div class="select-wrap"><span class="team-mini home-mini" id="home-mini">TEX</span><select id="home-team" aria-label="Home team"></select><span class="chevron">⌄</span></div>
+          <span class="at-sign">VS</span>
+          <div class="select-wrap"><span class="team-mini away-mini" id="away-mini">OU</span><select id="away-team" aria-label="Away team"></select><span class="chevron">⌄</span></div>
+        </div>
+
+        <div class="venue-line"><span class="venue-icon">⌂</span><div><span class="venue-title">VENUE</span><strong id="venue-name">DKR Memorial Stadium · Home field advantage</strong></div></div>
+        <div class="venue-choice" role="group" aria-label="Game venue">
+          <label class="venue-option"><input type="radio" name="venue" value="home" checked><span>Home stadium</span></label>
+          <label class="venue-option"><input type="radio" name="venue" value="neutral"><span>Neutral site</span></label>
+        </div>
+
+        <div class="divider"></div>
+        <div class="settings-head"><div><span class="step">02</span><h2>Team ratings</h2></div><span class="settings-note">EDITABLE FOR THIS GAME</span></div>
+        <div class="rating-grid">
+          <div class="rating-team"><div class="rating-team-name"><span class="rating-logo home-logo" id="home-rating-logo">TEX</span><strong id="home-rating-name">Texas</strong></div><div class="rating-inputs"><div class="setting"><label for="home-attack">ATTACK</label><input id="home-attack" type="number" min="0" max="100" value="89"></div><div class="setting"><label for="home-defense">DEFENSE</label><input id="home-defense" type="number" min="0" max="100" value="82"></div></div></div>
+          <div class="rating-team"><div class="rating-team-name"><span class="rating-logo away-logo" id="away-rating-logo">OU</span><strong id="away-rating-name">Oklahoma</strong></div><div class="rating-inputs"><div class="setting"><label for="away-attack">ATTACK</label><input id="away-attack" type="number" min="0" max="100" value="83"></div><div class="setting"><label for="away-defense">DEFENSE</label><input id="away-defense" type="number" min="0" max="100" value="87"></div></div></div>
+        </div>
+        <p class="fineprint">Ratings are 0–100. Home field adjusts ratings before calculating each team’s y value.</p>
+        <div class="action-buttons">
+          <button class="run-button" id="run-sim"><span class="play-icon">▶</span><span>Simulate game</span><span class="button-arrow">↗</span></button>
+          <button class="watch-button" id="watch-sim"><span>▤</span> Watch simulation</button>
+        </div>
+        <p class="error-message" id="setup-error" role="alert" hidden></p>
+      </div>
+
+      <div class="result-card" id="results" aria-live="polite">
+        <div class="result-top"><div><span class="step">03</span><span class="result-label">GAME RESULT</span></div><span class="week-tag" id="result-status">AWAITING KICKOFF</span></div>
+        <div class="scoreboard">
+          <div class="score-team"><span class="team-badge home-badge" id="home-badge">TEX</span><strong id="home-result-name">TEXAS</strong></div>
+          <div class="score-center"><div class="score-number"><span id="home-score">—</span><b>–</b><span id="away-score">—</span></div><small id="score-label">FINAL</small></div>
+          <div class="score-team away-team"><span class="team-badge away-badge" id="away-badge">OU</span><strong id="away-result-name">OKLAHOMA</strong></div>
+        </div>
+        <div class="result-meta"><span id="result-venue">AUSTIN, TX</span><span id="result-y">y · — / —</span><span id="result-period">—</span></div>
+        <div class="result-divider"></div>
+        <div class="plays-header"><div><span class="play-live"></span><strong>DRIVE LOG</strong></div><span id="play-count">RUN OR WATCH A GAME</span></div>
+        <div class="play-list" id="play-list"><div class="empty-state"><span class="empty-ball">🏈</span><strong>Ready for kickoff.</strong><span>Drive-by-drive results will appear here when you watch a game.</span></div></div>
+        <button class="share-button" id="rerun" disabled>↻ &nbsp; Simulate another game</button>
+      </div>
+    </section>
+
+  </main>
+  <dialog class="watch-dialog" id="watch-dialog" aria-labelledby="watch-title">
+    <div class="dialog-head"><div><span class="eyebrow"><span class="live-dot"></span> LIVE SIMULATION</span><h2 id="watch-title">Game in progress</h2></div><button class="close-dialog" id="close-dialog" aria-label="Close simulation">×</button></div>
+    <div class="dialog-matchup"><span id="watch-home-name">TEXAS</span><b>vs</b><span id="watch-away-name">OKLAHOMA</span></div>
+    <div class="watch-log" id="watch-log" aria-live="polite"></div>
+    <div class="watch-final" id="watch-final" hidden></div>
+  </dialog>
+  <script src="teams.js"></script>
+  <script src="app.js?v=290aac4"></script>
+</body>
+</html>

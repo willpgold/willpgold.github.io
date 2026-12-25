@@ -34,8 +34,6 @@ function fillTeamSelects() {
   awaySelect.value = String(teams.findIndex((team) => team.name === 'Oklahoma'));
   createSearchPicker(homeSelect);
   createSearchPicker(awaySelect);
-  renderRankingPreview();
-  renderTeamLogoLibrary();
 }
 
 function createSearchPicker(select) {
@@ -67,39 +65,6 @@ function createSearchPicker(select) {
   select.addEventListener('change', update);
   document.addEventListener('click', (event) => { if (!wrap.contains(event.target)) { list.hidden = true; update(); } });
   update();
-}
-
-function renderRankingPreview() {
-  const rows = $('ranking-rows');
-  if (!rows || !window.GoldSimsRankings) return;
-  const rankings = window.GoldSimsRankings.calculateRankings(teams, [], { week: 0, seasonId: 'gold-sims-demo-2026' })
-    .slice(0, window.GoldSimsRankings.settings.defaultRankedCount);
-  rows.replaceChildren();
-  rankings.forEach((entry) => {
-    const row = document.createElement('tr');
-    const rank = document.createElement('td');
-    rank.className = 'rank-number';
-    rank.textContent = entry.rank.toString().padStart(2, '0');
-    const teamCell = document.createElement('td');
-    const teamGroup = document.createElement('span');
-    teamGroup.className = 'rank-team-cell';
-    const mark = document.createElement('span');
-    mark.className = 'rank-team-mark';
-    setTeamMark(mark, entry.team);
-    const name = document.createElement('strong');
-    name.textContent = entry.team.name;
-    teamGroup.append(mark, name);
-    teamCell.append(teamGroup);
-    const conference = document.createElement('td');
-    conference.textContent = entry.team.conference;
-    const ratings = document.createElement('td');
-    ratings.textContent = `${entry.team.attack}/${entry.team.defense}`;
-    const elo = document.createElement('td');
-    elo.className = 'rank-elo';
-    elo.textContent = Math.round(entry.elo).toString();
-    row.append(rank, teamCell, conference, ratings, elo);
-    rows.append(row);
-  });
 }
 
 function renderTeamLogoLibrary() {
@@ -569,22 +534,26 @@ function closeWatch() {
   $('run-sim').disabled = false;
 }
 
-fillTeamSelects();
-updateTeamFields();
-
 window.GoldSimsGameSimulation = Object.freeze({ simulate: simulateGameForTeams });
-homeSelect.addEventListener('change', updateTeamFields);
-awaySelect.addEventListener('change', updateTeamFields);
-document.querySelectorAll('input[name="venue"]').forEach((input) => input.addEventListener('change', () => { updateVenueLabel(); resetResult(); }));
-['home-attack', 'home-defense', 'away-attack', 'away-defense'].forEach((id) => $(id).addEventListener('input', () => {
-  $('setup-error').hidden = true;
-  resetResult();
-}));
-$('run-sim').addEventListener('click', runScoreOnly);
-$('watch-sim').addEventListener('click', watchGame);
-$('rerun').addEventListener('click', runScoreOnly);
-$('close-dialog').addEventListener('click', closeWatch);
-$('watch-dialog').addEventListener('click', (event) => {
-  if (event.target === $('watch-dialog')) closeWatch();
-});
-$('watch-dialog').addEventListener('cancel', () => { watchToken += 1; $('watch-sim').disabled = false; $('run-sim').disabled = false; });
+renderTeamLogoLibrary();
+
+if (homeSelect && awaySelect) {
+  fillTeamSelects();
+  updateTeamFields();
+
+  homeSelect.addEventListener('change', updateTeamFields);
+  awaySelect.addEventListener('change', updateTeamFields);
+  document.querySelectorAll('input[name="venue"]').forEach((input) => input.addEventListener('change', () => { updateVenueLabel(); resetResult(); }));
+  ['home-attack', 'home-defense', 'away-attack', 'away-defense'].forEach((id) => $(id).addEventListener('input', () => {
+    $('setup-error').hidden = true;
+    resetResult();
+  }));
+  $('run-sim').addEventListener('click', runScoreOnly);
+  $('watch-sim').addEventListener('click', watchGame);
+  $('rerun').addEventListener('click', runScoreOnly);
+  $('close-dialog').addEventListener('click', closeWatch);
+  $('watch-dialog').addEventListener('click', (event) => {
+    if (event.target === $('watch-dialog')) closeWatch();
+  });
+  $('watch-dialog').addEventListener('cancel', () => { watchToken += 1; $('watch-sim').disabled = false; $('run-sim').disabled = false; });
+}

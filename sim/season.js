@@ -5,7 +5,8 @@
   const $ = (id) => document.getElementById(id);
   const normalizedName = (name) => String(name || '').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
   const FCS_TEAMS = (window.GOLD_SIMS_FCS_LOGOS || []).map((team) => team.name);
-  let fcsLogoByName = Object.fromEntries((window.GOLD_SIMS_FCS_LOGOS || []).map((team) => [normalizedName(team.name), team.logoUrl]));
+  const fcsLogoByName = Object.fromEntries((window.GOLD_SIMS_FCS_LOGOS || []).map((team) => [normalizedName(team.name), team.logoUrl]));
+  const FINAL_WEEK_RIVALRY_CAP = 20;
   const BOWL_NAMES = [
     'Celebration Bowl','Saluting Veterans Bowl','Frisco Bowl','San Juan Bowl','Boca Raton Bowl','Gasparilla Bowl','Myrtle Beach Bowl',
     'Famous Idaho Potato Bowl','Puerto Rico Bowl','Cure Bowl','Independence Bowl','New Orleans Bowl','Poinsettia Bowl','New Mexico Bowl',
@@ -358,6 +359,7 @@
   }
 
   function renderTeams(project) {
+    renderQuickAdd(project);
     const tbody = $('team-editor-rows');
     tbody.replaceChildren();
     const search = $('team-search').value.trim().toLowerCase();
@@ -424,12 +426,17 @@
         schedule.title = `${team.name} independent schedule type`;
         schedule.addEventListener('change', () => { team.independentSchedule = schedule.value; saveProjects(); });
         toolsCell.append(schedule);
-      } else {
-        const history = document.createElement('button'); history.className = 'mini-button'; history.textContent = 'History'; history.addEventListener('click', () => showTeamHistory(project, team)); toolsCell.append(history);
       }
+      const history = document.createElement('button');
+      history.className = 'mini-button';
+      history.textContent = 'History';
+      history.addEventListener('click', () => showTeamHistory(project, team));
+      toolsCell.append(history);
       const removeTeam = document.createElement('button'); removeTeam.className = 'mini-danger'; removeTeam.textContent = 'Delete'; removeTeam.disabled = editDisabled; removeTeam.setAttribute('aria-label', `Delete ${team.name}`);
       removeTeam.addEventListener('click', () => {
         if (!window.confirm(`Delete ${team.name} from ${project.name}?`)) return;
+        project.removedTeams ||= [];
+        project.removedTeams.push(team);
         project.teams = project.teams.filter((candidate) => candidate.id !== team.id);
         project.teams.forEach((candidate) => { candidate.rivalries = (candidate.rivalries || []).filter((id) => id !== team.id); });
         saveProjects(); renderAll();
@@ -450,10 +457,46 @@
   async function logoDataUrl(file) {
     if(file.type==='application/pdf'||file.name.toLowerCase().endsWith('.pdf')){
       if(!window.pdfjsLib){await new Promise((resolve,reject)=>{const script=document.createElement('script');script.src='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';script.onload=resolve;script.onerror=()=>reject(new Error('PDF logo support could not load. Try an image file instead.'));document.head.append(script);});window.pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';}
-      const pdf=await window.pdfjsLib.getDocument({data:await file.arrayBuffer()}).promise;const page=await pdf.getPage(1);const viewport=page.getViewport({scale:1});const scale=Math.min(256/viewport.width,256/viewport.height,2);const view=page.getViewport({scale});const canvas=document.createElement('canvas');canvas.width=view.width;canvas.height=view.height;await page.render({canvasContext:canvas.getContext('2d'),viewport:view}).promise;return canvas.toDataURL('image/webp',.86);
+      const pdf=await window.pdfjsLib.getDocument({data:await file.arrayBuffer()}).promise;const page=await pdf.getPage(1);const viewport=page.getViewport({scale:1});const scale=Math.min(256/viewport.width,256/viewport.height,2);const view=page.getViewport({scale});const canvas=document.createElement('canvas');canvas.width=view.width;canvas.height=view.height;await page.render({canvasContext:canvas.getContext('2d'),viewport:view}).promise;return transparentLogoUrl(canvas);
     }
     if(!file.type.startsWith('image/'))throw new Error('Choose an image or PDF file.');
-    const bitmap=await createImageBitmap(file);const scale=Math.min(1,256/Math.max(bitmap.width,bitmap.height));const canvas=document.createElement('canvas');canvas.width=Math.round(bitmap.width*scale);canvas.height=Math.round(bitmap.height*scale);canvas.getContext('2d').drawImage(bitmap,0,0,canvas.width,canvas.height);bitmap.close();return canvas.toDataURL('image/webp',.86);
+    const bitmap=await createImageBitmap(file);const scale=Math.min(1,256/Math.max(bitmap.width,bitmap.height));const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));canvas.getContext('2d').drawImage(bitmap,0,0,canvas.width,canvas.height);bitmap.close();return transparentLogoUrl(canvas);
+  }
+
+  function transparentLogoUrl(canvas) {
+    const { width, height } = canvas;
+    const context = canvas.getContext('2d');
+    const image = context.getImageData(0, 0, width, height);
+    const pixels = image.data;
+    const background = pixels.slice(0, 4);
+    const matches = (index) => {
+      const offset = index * 4;
+      return pixels[offset + 3] >= 250
+        && [0, 1, 2].every((channel) => Math.abs(pixels[offset + channel] - background[channel]) <= 12);
+    };
+    const corners = [0, width - 1, width * (height - 1), width * height - 1];
+    const lightMatte = background[0] >= 240 && background[1] >= 230 && background[2] >= 215;
+    if (lightMatte && corners.every(matches)) {
+      const queue = [];
+      const clear = (index) => {
+        if (!matches(index)) return;
+        pixels[index * 4 + 3] = 0;
+        queue.push(index);
+      };
+      for (let x = 0; x < width; x++) { clear(x); clear(x + width * (height - 1)); }
+      for (let y = 1; y < height - 1; y++) { clear(y * width); clear(y * width + width - 1); }
+      for (let cursor = 0; cursor < queue.length; cursor++) {
+        const index = queue[cursor];
+        const x = index % width;
+        if (x > 0) clear(index - 1);
+        if (x < width - 1) clear(index + 1);
+        if (index >= width) clear(index - width);
+        if (index < width * (height - 1)) clear(index + width);
+      }
+      // A uniform image can itself be a logo. Keep it rather than clearing every pixel.
+      if (queue.length < width * height) context.putImageData(image, 0, 0);
+    }
+    return canvas.toDataURL('image/webp', .86);
   }
 
   function makeRatingInput(team, field, disabled) {
@@ -470,21 +513,110 @@
     return mark;
   }
 
-  function showTeamHistory(project, team) {
-    const history = (team.history || []).slice().reverse();
-    message('team-editor-message', history.length ? `${team.name}: ${history.map((item) => `${item.year} ${item.record}, ${item.conferencePlace ? `conference place ${item.conferencePlace}` : ''}${item.conferenceChampion ? ' · conference champion' : ''}${item.nationalChampion ? ' · national champion' : ''}`).join(' | ')}` : `${team.name} has no completed project seasons yet.`);
+  function openHistoryDialog(title, content) {
+    const dialog = document.createElement('dialog');
+    dialog.className = 'history-dialog';
+    const header = document.createElement('div');
+    header.className = 'dialog-head';
+    const heading = document.createElement('h2');
+    heading.id = 'history-dialog-title';
+    heading.textContent = title;
+    const close = document.createElement('button');
+    close.className = 'close-dialog';
+    close.textContent = '×';
+    close.setAttribute('aria-label', 'Close history');
+    close.addEventListener('click', () => dialog.close());
+    header.append(heading, close);
+    dialog.setAttribute('aria-labelledby', heading.id);
+    content.classList.add('history-dialog-content');
+    dialog.append(header, content);
+    dialog.addEventListener('close', () => dialog.remove(), { once: true });
+    document.body.append(dialog);
+    dialog.showModal();
+    return dialog;
   }
 
-  async function addFcsTeam() {
-    const project = activeProject(); if (!project || locked(project)) return;
+  function historyYear(year, open) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'history-year';
+    button.textContent = year;
+    button.addEventListener('click', open);
+    return button;
+  }
+
+  function historyText(container, text) {
+    const line = document.createElement('p');
+    line.textContent = text;
+    container.append(line);
+  }
+
+  function showTeamHistory(project, team) {
+    const content = document.createElement('div');
+    const years = document.createElement('div');
+    years.className = 'history-year-grid';
+    const seasons = project.history.filter((season) => season.teamRecords?.[team.id]).slice().reverse();
+    if (!seasons.length) historyText(content, 'No completed seasons for this team yet.');
+    for (const season of seasons) {
+      years.append(historyYear(season.year, () => {
+        const record = season.teamRecords[team.id];
+        const details = document.createElement('div');
+        historyText(details, `Season record: ${record.record}`);
+        const rank = season.regularRankings?.find((entry) => entry.id === team.id)?.rank;
+        const rankText = rank ? `#${rank}` : season.regularRankings ? 'Unranked' : 'Unavailable';
+        historyText(details, `Final regular season national rank: ${rankText}`);
+        const conference = record.conference ? `${record.conference}${record.division ? ` · ${record.division}` : ''}` : 'Conference';
+        historyText(details, record.conferencePlace ? `${conference} finish: #${record.conferencePlace} (${record.conferenceRecord})` : 'No conference finish');
+        if (record.conferenceChampion || team.history?.find((item) => item.year === season.year)?.conferenceChampion) historyText(details, 'Conference champion');
+        if (season.championId === team.id) historyText(details, 'National champion');
+        if (season.g6ChampionId === team.id) historyText(details, 'Group of 6 champion');
+        openHistoryDialog(`${team.name} · ${season.year}`, details);
+      }));
+    }
+    content.append(years);
+    openHistoryDialog(`${team.name} history`, content);
+  }
+
+  function renderQuickAdd(project) {
+    const select = $('fcs-team-select');
+    const selected = select.value;
+    const activeNames = new Set(project.teams.map((team) => normalizedName(team.name)));
+    const removed = new Map([...baseTeams, ...(project.removedTeams || [])].map((team) => [normalizedName(team.name), team.name]));
+    const fcs = new Map(FCS_TEAMS.map((name) => [normalizedName(name), name]));
+    const choices = [...new Map([...fcs, ...removed])].filter(([key]) => !activeNames.has(key));
+    choices.sort(([, first], [, second]) => first.localeCompare(second));
+    select.replaceChildren(new Option('Quick add a team…', ''));
+    choices.forEach(([key, name]) => select.append(new Option(removed.has(key) ? `${name} (removed)` : name, name)));
+    if (choices.some(([, name]) => name === selected)) select.value = selected;
+  }
+
+  function addFcsTeam() {
+    const project = activeProject();
+    if (!project || locked(project)) return;
     const name = $('fcs-team-select').value;
-    if (!name) { message('team-editor-message','Choose an FCS team first.',true); return; }
-    if (project.teams.some((team) => team.name.toLowerCase() === name.toLowerCase())) { message('team-editor-message',`${name} is already in this project.`,true); return; }
-    if (!fcsLogoByName[normalizedName(name)]) await loadFcsLogos();
-    const conference='Independent';
-    project.teams.push({ id: createTeamSlug(name), conference, name, abbr: name.split(/\s+/).map((part) => part.slice(0,1)).join('').slice(0,4).toUpperCase(), attack: 67, defense: 67, pointsFor: 0, pointsAgainst: 0, powerConference: null, isIndependent: true, independentSchedule: 'g6', stadium: null, city: null, division:null,logoUrl:fcsLogoByName[normalizedName(name)]||null,defaultLogoUrl:fcsLogoByName[normalizedName(name)]||null, rivalries: [], history: [] });
-    $('fcs-team-select').querySelector(`option[value="${CSS.escape(name)}"]`)?.remove();
-    saveProjects(); renderAll(); message('team-editor-message',`${name} added. Assign a conference and edit its ratings as needed.`);
+    if (!name) { message('team-editor-message', 'Choose a team first.', true); return; }
+    const key = normalizedName(name);
+    if (project.teams.some((team) => normalizedName(team.name) === key)) return;
+    const archived = (project.removedTeams || []).find((team) => normalizedName(team.name) === key);
+    const baseline = baseTeams.find((team) => normalizedName(team.name) === key);
+    const removed = archived || (baseline && { ...baseline, defaultLogoUrl: baseline.logoUrl, rivalries: [], history: [] });
+    const logo = fcsLogoByName[key] || null;
+    const team = removed || {
+      id: createTeamSlug(name), name, abbr: name.split(/\s+/).map((part) => part[0]).join('').slice(0, 4).toUpperCase(),
+      attack: 67, defense: 67, pointsFor: 0, pointsAgainst: 0, stadium: null, city: null,
+      logoUrl: logo, defaultLogoUrl: logo, rivalries: [], history: []
+    };
+    if (project.teams.some((candidate) => candidate.id === team.id)) {
+      message('team-editor-message', 'A team with the same identifier is already on this roster.', true);
+      return;
+    }
+    Object.assign(team, { conference: 'Independent', division: null, isIndependent: true, independentSchedule: 'g6', powerConference: null });
+    team.rivalries = (team.rivalries || []).filter((id) => project.teams.some((candidate) => candidate.id === id));
+    project.teams.push(team);
+    if (archived) project.removedTeams = project.removedTeams.filter((candidate) => candidate !== archived);
+    saveProjects();
+    renderAll();
+    message('team-editor-message', `${name} added as an independent.`);
   }
 
   function addCustomTeam() {
@@ -505,17 +637,66 @@
     project.conferences.push({ name, power: false }); $('new-conference-name').value = ''; saveProjects(); renderAll();
   }
 
+  function historyTable(headers, rows) {
+    const wrapper = document.createElement('div');
+    wrapper.className = 'history-table-scroll';
+    const table = document.createElement('table');
+    table.className = 'history-table';
+    const heading = table.createTHead().insertRow();
+    for (const label of headers) {
+      const th = document.createElement('th');
+      th.scope = 'col';
+      th.textContent = label;
+      heading.append(th);
+    }
+    const body = table.createTBody();
+    for (const values of rows) {
+      const row = body.insertRow();
+      values.forEach((value) => { row.insertCell().textContent = value; });
+    }
+    wrapper.append(table);
+    return wrapper;
+  }
+
+  function showSeasonHistory(season) {
+    const details = document.createElement('div');
+    const heading = (label) => {
+      const element = document.createElement('h3');
+      element.textContent = label;
+      details.append(element);
+    };
+    heading('Champions');
+    historyText(details, `National champion: ${season.championName || '—'}`);
+    if (season.g6ChampionName) historyText(details, `Group of 6 champion: ${season.g6ChampionName}`);
+    for (const [conference, winner] of Object.entries(season.conferenceChampions || {})) {
+      historyText(details, `${conference}: ${winner}`);
+    }
+    heading('Final national rankings');
+    if (season.finalRankings?.length) {
+      details.append(historyTable(['Rank', 'Team', 'Record', 'Point differential'], season.finalRankings.map((row) => [row.rank, row.name, row.record, row.pointDiff])));
+    } else historyText(details, 'Final rankings were not saved for this season.');
+    heading('Conference standings');
+    if (!season.conferenceStandings) historyText(details, 'Full conference standings were not saved for this season.');
+    for (const conference of season.conferenceStandings || []) {
+      for (const group of conference.groups) {
+        heading(group.division ? `${conference.name} · ${group.division}` : conference.name);
+        details.append(historyTable(['Place', 'Team', 'Conference', 'Regular season', 'Conference point differential'], group.rows.map((row) => [row.place, row.name, row.conferenceRecord, row.regularRecord, row.pointDiff])));
+      }
+    }
+    openHistoryDialog(`${season.year} season history`, details);
+  }
+
   function renderHistory(project) {
     $('history-project-name').textContent = project.name;
-    const container = $('project-history'); container.replaceChildren();
+    const container = $('project-history');
+    container.replaceChildren();
     if (!project.history.length) { container.textContent = 'No completed seasons yet.'; return; }
-    project.history.slice().reverse().forEach((season) => {
-      const row = document.createElement('article'); row.className = 'history-season';
-      const title = document.createElement('strong'); title.textContent = `${season.year} National Champion: ${season.championName || '—'}`;
-      const details = document.createElement('span'); details.textContent = `Group of 6 champion: ${season.g6ChampionName || '—'}`;
-      const conferences = document.createElement('p'); conferences.textContent = Object.entries(season.conferenceChampions || {}).map(([name, champion]) => `${name}: ${champion}`).join(' · ') || 'No conferences recorded.';
-      row.append(title, details, conferences); container.append(row);
-    });
+    const years = document.createElement('div');
+    years.className = 'history-year-grid';
+    for (const season of project.history.slice().reverse()) {
+      years.append(historyYear(season.year, () => showSeasonHistory(season)));
+    }
+    container.append(years);
   }
 
   function saveSettingFields() {
@@ -761,7 +942,7 @@
           const fulfillFirst=first.isIndependent&&desiredPlayed.get(first.id)<9&&desiredCount(first,opponent)?100:0;
           const fulfillSecond=opponent.isIndependent&&desiredPlayed.get(opponent.id)<9&&desiredCount(opponent,first)?100:0;
           const meetPower=(p4Needs.has(first.id)&&powerConference(project,opponent.conference)&&first.conference!==opponent.conference?35:0)+(p4Needs.has(opponent.id)&&powerConference(project,first.conference)&&first.conference!==opponent.conference?35:0);
-          return repeatPenalty-fulfillFirst-fulfillSecond-meetPower;
+          return repeatPenalty-fulfillFirst-fulfillSecond-meetPower-(isRivalry(project,first.id,opponent.id)?10:0);
         };
         options.sort((a,b)=>edgeValue(a)-edgeValue(b));
         const bestValue=edgeValue(options[0]);
@@ -872,25 +1053,97 @@
   }
 
   function tryPlaceIn13Weeks(games,project) {
-    const weekCount=13;const maxGamesPerWeek=Math.floor(project.teams.length/2);const allWeeksMask=(1<<weekCount)-1;
-    const population=(value)=>{let count=0;while(value){value&=value-1;count+=1;}return count;};let bestWeeks=null;let bestScore=Infinity;
-    for(let attempt=0;attempt<180;attempt+=1){
-      const rivalryGames=shuffle(games.filter((game)=>game.rivalry));const regular=shuffle(games.filter((game)=>!game.rivalry));
-      const weeks=Array.from({length:weekCount},()=>[]);const occupiedWeeks=new Map(project.teams.map((team)=>[team.id,0]));const finalWeekRivalries=[];
-      for(const game of rivalryGames){if(finalWeekRivalries.length>=10)break;if((occupiedWeeks.get(game.homeId)&(1<<12))||(occupiedWeeks.get(game.awayId)&(1<<12))||weeks[12].length>=maxGamesPerWeek)continue;game.week=13;weeks[12].push(game);occupiedWeeks.set(game.homeId,occupiedWeeks.get(game.homeId)|(1<<12));occupiedWeeks.set(game.awayId,occupiedWeeks.get(game.awayId)|(1<<12));finalWeekRivalries.push(game);}
-      let success=true;const pending=regular;
-      while(pending.length){let fewestOptions=weekCount+1;let mostConstrained=[];
-        for(let index=0;index<pending.length;index+=1){const game=pending[index];const options=allWeeksMask&~(occupiedWeeks.get(game.homeId)|occupiedWeeks.get(game.awayId));const count=population(options);if(!count){success=false;break;}if(count<fewestOptions){fewestOptions=count;mostConstrained=[index];}else if(count===fewestOptions)mostConstrained.push(index);}
-        if(!success)break;const chosenIndex=mostConstrained[Math.floor(Math.random()*mostConstrained.length)];const [game]=pending.splice(chosenIndex,1);let available=allWeeksMask&~(occupiedWeeks.get(game.homeId)|occupiedWeeks.get(game.awayId));let lightestLoad=Infinity;let weekChoices=[];
-        while(available){const bit=available&-available;available^=bit;const weekIndex=31-Math.clz32(bit);if(weeks[weekIndex].length>=maxGamesPerWeek)continue;const load=weeks[weekIndex].length;if(load<lightestLoad){lightestLoad=load;weekChoices=[weekIndex];}else if(load===lightestLoad)weekChoices.push(weekIndex);}
-        if(!weekChoices.length){success=false;break;}const weekIndex=weekChoices[Math.floor(Math.random()*weekChoices.length)];game.week=weekIndex+1;weeks[weekIndex].push(game);occupiedWeeks.set(game.homeId,occupiedWeeks.get(game.homeId)|(1<<weekIndex));occupiedWeeks.set(game.awayId,occupiedWeeks.get(game.awayId)|(1<<weekIndex));
+    const weekCount = 13;
+    const finalWeek = weekCount - 1;
+    const finalWeekBit = 1 << finalWeek;
+    const allWeeksMask = (1 << weekCount) - 1;
+    const maxGamesPerWeek = Math.floor(project.teams.length / 2);
+    const rivalries = games.filter((game) => game.rivalry);
+    let bestWeeks = null;
+    let bestScore = Infinity;
+
+    for (let attempt = 0; attempt < 180; attempt++) {
+      const weeks = Array.from({ length: weekCount }, () => []);
+      const occupied = new Map(project.teams.map((team) => [team.id, 0]));
+      const place = (game, week) => {
+        weeks[week].push(game);
+        const bit = 1 << week;
+        occupied.set(game.homeId, occupied.get(game.homeId) | bit);
+        occupied.set(game.awayId, occupied.get(game.awayId) | bit);
+      };
+      const availableWeeks = (game) => allWeeksMask & ~(occupied.get(game.homeId) | occupied.get(game.awayId));
+
+      // Ease the final-week reservations if a tighter set prevents a complete schedule.
+      const reserved = new Set();
+      const target = Math.max(0, FINAL_WEEK_RIVALRY_CAP - Math.floor(attempt / 8));
+      for (const game of shuffle(rivalries)) {
+        if (reserved.size >= target || weeks[finalWeek].length === maxGamesPerWeek) break;
+        if (!(availableWeeks(game) & finalWeekBit)) continue;
+        place(game, finalWeek);
+        reserved.add(game);
       }
-      if(!success)continue;
-      const homeWeeks=new Map(project.teams.map((team)=>[team.id,Array(weekCount).fill(false)]));weeks.forEach((week,index)=>week.forEach((game)=>{const home=homeWeeks.get(game.homeId);if(home)home[index]=true;}));let streakPenalty=0;homeWeeks.forEach((playedAtHome)=>{let run=0;playedAtHome.forEach((home)=>{run=home?run+1:0;if(run>=3)streakPenalty+=1;});});const score=streakPenalty*100+Math.max(0,5-finalWeekRivalries.length)*10;
-      if(score<bestScore){bestScore=score;bestWeeks=weeks.map((week)=>[...week]);}if(score===0)break;
+
+      const pending = shuffle(games.filter((game) => !reserved.has(game)));
+      let placed = true;
+      while (pending.length) {
+        let fewestOptions = weekCount + 1;
+        let mostConstrained = [];
+        let fullWeeks = 0;
+        for (let week = 0; week < weekCount; week++) {
+          if (weeks[week].length === maxGamesPerWeek) fullWeeks |= 1 << week;
+        }
+        const optionsFor = (game) => {
+          const allowed = game.rivalry && reserved.size >= FINAL_WEEK_RIVALRY_CAP ? ~finalWeekBit : allWeeksMask;
+          return availableWeeks(game) & allowed & ~fullWeeks;
+        };
+        for (let index = 0; index < pending.length; index++) {
+          let count = 0;
+          for (let mask = optionsFor(pending[index]); mask; mask &= mask - 1) count++;
+          if (!count) { placed = false; break; }
+          if (count < fewestOptions) { fewestOptions = count; mostConstrained = []; }
+          if (count === fewestOptions) mostConstrained.push(index);
+        }
+        if (!placed) break;
+        const index = mostConstrained[Math.floor(Math.random() * mostConstrained.length)];
+        const [game] = pending.splice(index, 1);
+        const options = optionsFor(game);
+        let lightestLoad = Infinity;
+        let choices = [];
+        for (let week = 0; week < weekCount; week++) {
+          if (!(options & (1 << week))) continue;
+          const load = weeks[week].length;
+          // Favour the last week for rivalries while still keeping the schedule balanced.
+          const cost = load - (game.rivalry && week === finalWeek ? 2 : 0);
+          if (cost < lightestLoad) { lightestLoad = cost; choices = []; }
+          if (cost === lightestLoad) choices.push(week);
+        }
+        const week = choices[Math.floor(Math.random() * choices.length)];
+        place(game, week);
+        if (game.rivalry && week === finalWeek) reserved.add(game);
+      }
+      if (!placed) continue;
+
+      const homeStreaks = new Map();
+      let streakPenalty = 0;
+      for (const week of weeks) {
+        const next = new Map();
+        for (const game of week) {
+          const streak = (homeStreaks.get(game.homeId) || 0) + 1;
+          next.set(game.homeId, streak);
+          if (streak >= 3) streakPenalty++;
+        }
+        homeStreaks.clear();
+        for (const [id, streak] of next) homeStreaks.set(id, streak);
+      }
+      const otherWeekMax = Math.max(...weeks.slice(0, finalWeek).map((week) => week.filter((game) => game.rivalry).length));
+      const rivalryGap = rivalries.length ? Math.max(0, otherWeekMax + 1 - reserved.size) : 0;
+      const score = streakPenalty * 10000 + rivalryGap * 100 + FINAL_WEEK_RIVALRY_CAP - reserved.size;
+      if (score < bestScore) { bestScore = score; bestWeeks = weeks; }
+      if (!streakPenalty && !rivalryGap && reserved.size === Math.min(FINAL_WEEK_RIVALRY_CAP, rivalries.length)) break;
     }
-    if(bestWeeks){bestWeeks.forEach((week,index)=>week.forEach((game)=>{game.week=index+1;}));return bestWeeks;}
-    return null;
+
+    bestWeeks?.forEach((week, index) => week.forEach((game) => { game.week = index + 1; }));
+    return bestWeeks;
   }
 
   function makeMinimalThirteenWeekSchedule(project) {
@@ -991,7 +1244,7 @@
   }
 
   function completedGamesForRankings(season) {
-    return season.completedGames.map((game) => ({
+    return season.completedGames.filter((game) => game.stage === 'regular' || game.stage === 'conference').map((game) => ({
       week: game.rankWeek || game.week, homeTeamId: game.homeId, awayTeamId: game.awayId,
       homeScore: game.homeScore, awayScore: game.awayScore, neutral: game.neutral
     }));
@@ -999,7 +1252,10 @@
 
   function calculateAutomaticRankings(project, week) {
     const season = project.season;
-    return window.GoldSimsRankings.calculateRankings(project.teams, completedGamesForRankings(season), { week, seasonId: season.id });
+    const teams = project.teams;
+    const ids = new Set(teams.map((team) => team.id));
+    const games = completedGamesForRankings(season).filter((game) => ids.has(game.homeTeamId) && ids.has(game.awayTeamId));
+    return window.GoldSimsRankings.calculateRankings(teams, games, { week, seasonId: season.id });
   }
 
   function rankingsForWeek(project, week) {
@@ -1118,6 +1374,16 @@
     $('season-progress-status').textContent = season ? phaseLabel(season.phase) : '';
     if (!season) return;
     if (season.phase === 'complete') { renderCompletedSeason(project); return; }
+    if (season.phase === 'postseason' && season.playoffRound === 0 && season.settings.bowlsEnabled
+      && !season.bowlPoolUpdated && !(season.bowls || []).some((game) => game.homeScore != null || game.awayScore != null || game.watchPrevious)) {
+      const byId = new Map(project.teams.map((team) => [team.id, team]));
+      const main = season.mainBracket.entrants.map((id) => byId.get(id));
+      const g6 = (season.g6Bracket?.entrants || []).map((id) => byId.get(id));
+      const finalWeek = season.weeks.length + Number(season.settings.conferenceChampionships);
+      season.bowls = makeBowls(project, rankingsForWeek(project, finalWeek), main, g6);
+      season.bowlPoolUpdated = true;
+      saveProjects();
+    }
     const games = currentGames(project);
     const weekNumber = activeWeekNumber(season);
     $('current-week-label').textContent = season.phase === 'regular' ? `WEEK ${season.currentWeek}` : season.phase === 'conference' ? 'CHAMPIONSHIP WEEK' : `POSTSEASON · ROUND ${season.playoffRound + 1}`;
@@ -1144,10 +1410,11 @@
     const standingsRanks = new Map(displayedRanks.map((entry) => [entry.id, entry.rank]));
     const topLimit = project.settings.rankedCount > 30 ? 20 : project.settings.rankedCount;
     const topTeamIds = new Set(rankings.filter((entry) => entry.rank <= topLimit).map((entry) => entry.id));
-    const topGames = games.filter((game) => topTeamIds.has(game.homeId) || topTeamIds.has(game.awayId));
+    const weeklyGames = games.filter((game) => game.stage !== 'bowl');
+    const topGames = weeklyGames.filter((game) => topTeamIds.has(game.homeId) || topTeamIds.has(game.awayId));
     $('top-matchups-note').textContent = topGames.length ? `${topGames.length} games with ranked teams` : 'No ranked-team games this week';
     topGames.forEach((game) => top.append(renderGameCard(project, game, teamRanks)));
-    games.filter((game) => !topGames.includes(game)).forEach((game) => other.append(renderGameCard(project, game, teamRanks)));
+    weeklyGames.filter((game) => !topGames.includes(game)).forEach((game) => other.append(renderGameCard(project, game, teamRanks)));
     if (!games.length) { const note = document.createElement('p'); note.className='inline-message'; note.textContent='No games in this round; byes advance automatically.'; other.append(note); }
     renderByes(project, season.phase === 'regular' ? season.weeks[season.currentWeek - 1] || [] : []);
     renderWeeklyRankings(project, displayedRankWeek);
@@ -1163,11 +1430,32 @@
   }
 
   function renderGameCard(project, game, ranks = new Map()) {
-    const home = project.teams.find((team) => team.id === game.homeId);
-    const away = project.teams.find((team) => team.id === game.awayId);
+    const lookup = (id) => project.teams.find((team) => team.id === id)
+      || project.removedTeams?.find((team) => team.id === id)
+      || baseTeams.find((team) => team.id === id)
+      || { id, name: id, conference: 'Independent' };
+    const home = lookup(game.homeId);
+    const away = lookup(game.awayId);
     const card = document.createElement('article'); card.className = `week-game-card${gameComplete(game) ? ' completed' : ''}`;
     const meta = document.createElement('div'); meta.className = 'game-card-meta';
+    const season = project.season;
+    const current = game.stage === 'regular' && season.phase === 'regular'
+      || game.stage === 'conference' && season.phase === 'conference'
+      || season.phase === 'postseason' && (game.stage !== 'bowl' || season.playoffRound === 0);
+    if (game.bowlName) {
+      const name = document.createElement('strong');
+      name.className = 'conference-game-title';
+      name.textContent = game.bowlName;
+      meta.append(name);
+    }
     if (game.stage === 'conference' && game.conference) { const title=document.createElement('strong'); title.className='conference-game-title'; title.textContent=`${game.conference} Championship`; meta.append(title); }
+    const regularConference = game.stage === 'regular' && game.conferenceGame && home.conference !== 'Independent' && home.conference === away.conference;
+    if (regularConference) {
+      const badge = document.createElement('span');
+      badge.className = 'conference-game-badge';
+      badge.textContent = home.conference;
+      card.append(badge);
+    }
     if (game.rivalry) { const rivalry = document.createElement('span'); rivalry.className = 'rivalry-flag'; rivalry.textContent = 'RIVALRY GAME'; meta.append(rivalry); }
     if (game.neutral) { const neutral = document.createElement('span'); neutral.className='neutral-tag'; neutral.textContent='NEUTRAL SITE'; meta.append(neutral); }
     const teamsRow = document.createElement('div'); teamsRow.className='game-card-teams';
@@ -1178,16 +1466,16 @@
     const score = document.createElement('div'); score.className='editable-score';
     const homeInput = scoreInput(game.homeScore, `${home.name} score`); const awayInput = scoreInput(game.awayScore, `${away.name} score`);
     homeInput.dataset.gameId = game.id; awayInput.dataset.gameId = game.id;
-    homeInput.disabled = game.stage === 'regular' && project.settings.rankingMode === 'manual' && !seasonRankingsReady(project);
+    homeInput.disabled = !current || game.stage === 'regular' && project.settings.rankingMode === 'manual' && !seasonRankingsReady(project);
     awayInput.disabled = homeInput.disabled;
     homeInput.addEventListener('change', () => updateManualScore(project, game, homeInput, awayInput));
     awayInput.addEventListener('change', () => updateManualScore(project, game, homeInput, awayInput));
     const separator = document.createElement('span'); separator.textContent='–'; score.append(homeInput, separator, awayInput);
     teamsRow.append(homeLabel, score, awayLabel);
     const actions = document.createElement('div'); actions.className='game-card-actions';
-    const simulate = document.createElement('button'); simulate.className='mini-button'; simulate.textContent=gameComplete(game)?'Re-simulate':'Simulate'; simulate.disabled=!seasonRankingsReady(project);
+    const simulate = document.createElement('button'); simulate.className='mini-button'; simulate.textContent=gameComplete(game)?'Re-simulate':'Simulate'; simulate.disabled=!current||!seasonRankingsReady(project);
     simulate.addEventListener('click', () => { simulateOne(project,game); saveProjects(); renderSeason(project); });
-    const watch = document.createElement('button'); watch.className='mini-button'; watch.textContent='Watch'; watch.disabled=!seasonRankingsReady(project);
+    const watch = document.createElement('button'); watch.className='mini-button'; watch.textContent='Watch'; watch.disabled=!current||!seasonRankingsReady(project);
     watch.addEventListener('click', () => watchSeasonGame(project,game));
     actions.append(simulate,watch); const center=document.createElement('div');center.className='game-card-score-actions';center.append(score,actions); teamsRow.append(homeLabel,center,awayLabel); card.append(meta,teamsRow); return card;
   }
@@ -1274,9 +1562,8 @@
     const ordered=entries.sort((a,b)=>a.rank-b.rank);season.rankingsByWeek[week]=ordered.map((entry)=>entry.id);season.rankingHistory[week]=ordered.map((entry,index)=>{const oldRank=previous.indexOf(entry.id);return{id:entry.id,rank:index+1,change:previous.length?(oldRank<0?null:oldRank-index):0};});
     season.manualRankingsConfirmed ||= [];if(!season.manualRankingsConfirmed.includes(week))season.manualRankingsConfirmed.push(week);
     season.manualRankingPending=false;transientRanks[week]={};
-    if(season.phase==='conference'&&week===season.weeks.length+1){finishConferenceChampionships(project);beginPostseason(project);}
-    else if(season.phase==='regular'&&week===season.weeks.length&&!project.settings.conferenceChampionships){
-      for(const [conference,stats] of computeStandings(project))if(stats[0])season.conferenceChampions[conference]=stats[0].team.id;
+    if(season.phase==='conference'&&week===season.weeks.length+1){
+      finishConferenceChampionships(project);
       beginPostseason(project);
     }
     saveProjects();renderSeason(project);message('week-message',`Week ${week} rankings saved.`);
@@ -1287,14 +1574,15 @@
     project.conferences.forEach((conference)=>byConference.set(conference.name,[]));
     project.teams.forEach((team)=>{
       const stats={team,wins:0,losses:0,pointsFor:0,pointsAgainst:0,overallWins:0,overallLosses:0,overallFor:0,overallAgainst:0,awayPoints:0,confGames:[]};
-      byConference.get(team.conference)?.push(stats);
+      if (!byConference.has(team.conference)) byConference.set(team.conference, []);
+      byConference.get(team.conference).push(stats);
     });
     const statById=new Map([...byConference.values()].flat().map((stat)=>[stat.team.id,stat]));
     season.completedGames.filter((game)=>game.stage==='regular').forEach((game)=>{
       const home=statById.get(game.homeId);const away=statById.get(game.awayId);if(!home||!away)return;
       home.overallFor+=game.homeScore;home.overallAgainst+=game.awayScore;away.overallFor+=game.awayScore;away.overallAgainst+=game.homeScore;
       if(game.homeScore>game.awayScore){home.overallWins+=1;away.overallLosses+=1;}else{away.overallWins+=1;home.overallLosses+=1;}
-      if(!game.conferenceGame)return;
+      if(!game.conferenceGame || home.team.conference === 'Independent')return;
       home.pointsFor+=game.homeScore;home.pointsAgainst+=game.awayScore;away.pointsFor+=game.awayScore;away.pointsAgainst+=game.homeScore;
       home.confGames.push({opponent:away.team.id,won:game.homeScore>game.awayScore,home:true,for:game.homeScore,against:game.awayScore});
       away.confGames.push({opponent:home.team.id,won:game.awayScore>game.homeScore,home:false,for:game.awayScore,against:game.homeScore});
@@ -1317,6 +1605,7 @@
       });
       stats.forEach((stat,index)=>{stat.place=index+1;stat.overallRecord=`${stat.overallWins}-${stat.overallLosses}`;stat.confRecord=`${stat.wins}-${stat.losses}`;stat.globalRank=globalRank.get(stat.team.id)||null;stat.confPointDiff=stat.pointsFor-stat.pointsAgainst;});
     }
+    byConference.delete('Independent');
     return byConference;
   }
 
@@ -1430,9 +1719,11 @@
       return;
     }
     for(const [conference,stats] of standings)if(stats[0])season.conferenceChampions[conference]=stats[0].team.id;
-    storeAutomaticRanking(project,season.weeks.length);
     if(project.settings.rankingMode==='manual')season.manualRankingPending=true;
-    else beginPostseason(project);
+    else {
+      storeAutomaticRanking(project,season.weeks.length);
+      beginPostseason(project);
+    }
   }
 
   function finishConferenceChampionships(project) {
@@ -1558,24 +1849,58 @@
   }
 
   function makeBowls(project, rankings, mainEntrants, g6Entrants) {
-    if(!project.settings.bowlsEnabled)return[];
-    const excluded=new Set([...mainEntrants,...g6Entrants].map((team)=>team.id));
-    const ranked=rankings.map((entry)=>entry.team);
-    const playoffSize=mainEntrants.length;
-    const baseLimit=playoffSize>=12?ranked.length:Math.min(12,ranked.length);
-    const bowlPool=ranked.slice(0,baseLimit).filter((team)=>!excluded.has(team.id));
-    const isEligible=(team)=>{const record=project.season.completedGames.filter((game)=>game.stage==='regular'&&(game.homeId===team.id||game.awayId===team.id)).reduce((stats,game)=>{stats.games+=1;stats.wins+=game.winnerId===team.id?1:0;return stats;},{games:0,wins:0});return record.games>0&&record.wins/record.games>=0.5;};
-    const eligible=bowlPool.filter(isEligible);
-    if(playoffSize<12&&eligible.length%2===1){const next=ranked.slice(baseLimit).find((team)=>!excluded.has(team.id)&&!eligible.some((item)=>item.id===team.id)&&isEligible(team));if(next)eligible.push(next);}
-    const names=shuffle(BOWL_NAMES);const games=[];const available=shuffle(eligible);
-    while(available.length>=2){const first=available.pop();const second=available.pop();const game=makeGame(project,first.id,second.id,false,'bowl');game.neutral=true;game.week=15;game.bowlName=names.length?names.pop():`${first.name} Bowl`;games.push(game);}
-    const army=project.teams.find((team)=>team.name==='Army');const navy=project.teams.find((team)=>team.name==='Navy');
-    if(army&&navy&&!excluded.has(army.id)&&!excluded.has(navy.id)){
-      const existingArmy=games.findIndex((game)=>game.homeId===army.id||game.awayId===army.id);if(existingArmy>=0)games.splice(existingArmy,1);
-      const existingNavy=games.findIndex((game)=>game.homeId===navy.id||game.awayId===navy.id);if(existingNavy>=0)games.splice(existingNavy,1);
-      const game=makeGame(project,army.id,navy.id,false,'bowl');game.neutral=true;game.week=15;game.bowlName='Armed Forces Bowl';games.push(game);
+    if (!project.settings.bowlsEnabled) return [];
+    const excluded = new Set([...mainEntrants, ...g6Entrants].map((team) => team.id));
+    const army = project.teams.find((team) => team.name === 'Army');
+    const navy = project.teams.find((team) => team.name === 'Navy');
+    const armedForcesBowl = army && navy && !excluded.has(army.id) && !excluded.has(navy.id);
+    if (armedForcesBowl) { excluded.add(army.id); excluded.add(navy.id); }
+
+    const records = new Map();
+    for (const game of project.season.completedGames) {
+      if (game.stage !== 'regular' || !gameComplete(game)) continue;
+      for (const id of [game.homeId, game.awayId]) {
+        const record = records.get(id) || { games: 0, wins: 0 };
+        record.games++;
+        if (game.winnerId === id) record.wins++;
+        records.set(id, record);
+      }
     }
-    games.forEach((game)=>{if(Math.random()<0.5)[game.homeId,game.awayId]=[game.awayId,game.homeId];});
+    const eligible = project.teams.filter((team) => {
+      const record = records.get(team.id);
+      return !excluded.has(team.id) && record?.games > 0 && record.wins * 2 >= record.games;
+    });
+    const eligibleIds = new Set(eligible.map((team) => team.id));
+    const priority = [];
+    if (mainEntrants.length < 12) {
+      priority.push(...rankings.slice(0, 12).map((entry) => entry.team).filter((team) => eligibleIds.has(team.id)));
+      if (priority.length % 2) {
+        const next = rankings.slice(12).find((entry) => eligibleIds.has(entry.id));
+        if (next) priority.push(next.team);
+        else priority.pop();
+      }
+    }
+    const priorityIds = new Set(priority.map((team) => team.id));
+    let names = shuffle(BOWL_NAMES);
+    const games = [];
+    const addBowl = (first, second, name) => {
+      const [home, away] = shuffle([first, second]);
+      const game = makeGame(project, home.id, away.id, false, 'bowl');
+      game.neutral = true;
+      game.week = project.season.weeks.length + (project.settings.conferenceChampionships ? 2 : 1);
+      game.bowlName = name;
+      games.push(game);
+    };
+    const pair = (teams) => {
+      const pool = shuffle(teams);
+      while (pool.length >= 2) {
+        if (!names.length) names = shuffle(BOWL_NAMES);
+        addBowl(pool.pop(), pool.pop(), names.pop());
+      }
+    };
+    pair(priority);
+    pair(eligible.filter((team) => !priorityIds.has(team.id)));
+    if (armedForcesBowl) addBowl(army, navy, 'Armed Forces Bowl');
     return games;
   }
 
@@ -1583,12 +1908,13 @@
     const season=project.season;const finalWeek=project.settings.conferenceChampionships?season.weeks.length+1:season.weeks.length;
     const rankings=rankingsForWeek(project,finalWeek);
     const main=mainPlayoffQualifiers(project,rankings);
-    let g6=groupOf6Qualifiers(project);
-    if(project.settings.g6Routing==='main')g6=g6.filter((team)=>!main.some((entrant)=>entrant.id===team.id));
+    const mainIds = new Set(main.map((team) => team.id));
+    const g6 = groupOf6Qualifiers(project).filter((team) => !mainIds.has(team.id));
     if(main.length<2)throw new Error('The main playoff needs at least two eligible teams.');
     season.mainBracket=buildBracket(project,main,'main');
     season.g6Bracket=g6.length>=2?buildBracket(project,g6,'g6'):null;
     season.bowls=makeBowls(project,rankings,main,season.g6Bracket?g6:[]);
+    season.bowlPoolUpdated = true;
     season.phase='postseason';season.playoffRound=0;season.manualRankingPending=false;
     season.mainBracket.started=false;if(season.g6Bracket)season.g6Bracket.started=false;
     saveProjects();renderSeason(project);
@@ -1611,8 +1937,18 @@
     save.addEventListener('click',()=>{
       const selections=[...list.querySelectorAll('select')].map((select)=>select.value);
       if(new Set(selections).size!==selections.length){note.textContent='Each team can appear only once in the bracket.';note.classList.add('error');return;}
+      const other = kind === 'main' ? season.g6Bracket : season.mainBracket;
+      if (selections.some((id) => other?.entrants.includes(id))) {
+        note.textContent = 'A team can only enter one playoff. Remove it from the other bracket first.';
+        note.classList.add('error');
+        return;
+      }
       const entrants=selections.map((id)=>project.teams.find((team)=>team.id===id));const replacement=buildBracket(project,entrants,kind);
       replacement.started=false;if(kind==='main')season.mainBracket=replacement;else season.g6Bracket=replacement;
+      const teamsById = new Map(project.teams.map((team) => [team.id, team]));
+      const main = season.mainBracket.entrants.map((id) => teamsById.get(id));
+      const g6 = (season.g6Bracket?.entrants || []).map((id) => teamsById.get(id));
+      season.bowls = makeBowls(project, rankingsForWeek(project, season.weeks.length + Number(season.settings.conferenceChampionships)), main, g6);
       dialog.close();dialog.remove();saveProjects();renderSeason(project);
     });
     actions.append(save,close);dialog.append(heading,note,list,actions);document.body.append(dialog);dialog.showModal();dialog.addEventListener('close',()=>dialog.remove(),{once:true});
@@ -1706,17 +2042,64 @@
       history.push(pairGames.length===1?pairGames[0].homeId:null);
       project.homeAwayHistory[key]=history.slice(-6);
     });
-    const standings=computeStandings(project);const final={year:season.year,championId:season.championId,championName:project.teams.find((team)=>team.id===season.championId)?.name||'',g6ChampionId:season.g6ChampionId,g6ChampionName:project.teams.find((team)=>team.id===season.g6ChampionId)?.name||'',conferenceChampions:{},teamRecords:{}};
-    Object.entries(season.conferenceChampions||{}).forEach(([conference,id])=>{final.conferenceChampions[conference]=project.teams.find((team)=>team.id===id)?.name||'';});
-    for(const [conference,stats] of standings){stats.forEach((stat)=>{
-      final.teamRecords[stat.team.id]={record:stat.overallRecord,conferencePlace:stat.place,conferenceRecord:stat.confRecord};
-      stat.team.history.push({year:season.year,record:stat.overallRecord,conferencePlace:stat.place,conferenceChampion:season.conferenceChampions[conference]===stat.team.id,nationalChampion:season.championId===stat.team.id,g6Champion:season.g6ChampionId===stat.team.id});
-    });}
-    project.teams.filter((team)=>team.isIndependent||team.conference==='Independent').forEach((team)=>{let wins=0,losses=0;season.completedGames.filter(game=>game.stage==='regular'&&gameComplete(game)).forEach(game=>{if(game.homeId===team.id||game.awayId===team.id){if(game.winnerId===team.id)wins++;else losses++;}});const record=`${wins}-${losses}`;final.teamRecords[team.id]={record,conferencePlace:null,conferenceRecord:'—'};team.history.push({year:season.year,record,conferencePlace:null,conferenceChampion:false,nationalChampion:season.championId===team.id,g6Champion:season.g6ChampionId===team.id});});
+    const championName = (id) => project.teams.find((team) => team.id === id)?.name || '';
+    const rankSnapshot = (week) => rankingsForWeek(project, week).map((entry) => ({
+      id: entry.id, rank: entry.rank, name: entry.team.name,
+      record: `${entry.wins}-${entry.losses}`, pointDiff: entry.rawPointDifferential ?? entry.pointDifferential ?? '—'
+    }));
+    const final = {
+      year: season.year,
+      championId: season.championId, championName: championName(season.championId),
+      g6ChampionId: season.g6ChampionId, g6ChampionName: championName(season.g6ChampionId),
+      conferenceChampions: {}, teamRecords: {},
+      finalEloByTeam: Object.fromEntries(calculateAutomaticRankings(project, season.weeks.length + Number(season.settings.conferenceChampionships)).map((entry) => [entry.id, entry.elo])),
+      regularRankings: rankSnapshot(season.weeks.length),
+      finalRankings: rankSnapshot(season.weeks.length + Number(season.settings.conferenceChampionships)),
+      conferenceStandings: []
+    };
+    const placements = new Map();
+    for (const [name, stats] of computeStandings(project)) {
+      if (!stats.length) continue;
+      const groups = new Map();
+      const divided = stats.some((stat) => stat.team.division);
+      for (const stat of stats) {
+        const division = divided ? stat.team.division || 'Unassigned' : null;
+        if (!groups.has(division)) groups.set(division, []);
+        const rows = groups.get(division);
+        const row = {
+          name: stat.team.name, place: rows.length + 1, conferenceRecord: stat.confRecord,
+          regularRecord: stat.overallRecord, pointDiff: stat.confPointDiff
+        };
+        rows.push(row);
+        placements.set(stat.team.id, {
+          conference: name, division, conferencePlace: row.place, conferenceRecord: row.conferenceRecord,
+          conferenceChampion: season.conferenceChampions[name] === stat.team.id
+        });
+      }
+      final.conferenceStandings.push({ name, groups: [...groups].map(([division, rows]) => ({ division, rows })) });
+    }
+    for (const [conference, id] of Object.entries(season.conferenceChampions || {})) {
+      final.conferenceChampions[conference] = championName(id);
+    }
+    for (const team of project.teams) {
+      const record = {
+        record: teamRecordText(project, team.id),
+        conferencePlace: null, conferenceRecord: '—', ...placements.get(team.id)
+      };
+      final.teamRecords[team.id] = record;
+      team.history ||= [];
+      team.history.push({
+        ...record, year: season.year, nationalChampion: season.championId === team.id,
+        g6Champion: season.g6ChampionId === team.id
+      });
+    }
     project.history.push(final);saveProjects();renderAll();
   }
 
   function renderCompletedSeason(project) {
+    $('top-matchups').replaceChildren();
+    $('other-games').replaceChildren();
+    $('top-matchups-note').textContent = '';
     renderPostseasonPanels(project);renderHistory(project);
     const champion=project.teams.find((team)=>team.id===project.season.championId);
     const g6=project.teams.find((team)=>team.id===project.season.g6ChampionId);
@@ -1728,15 +2111,14 @@
 
   function startNextSeason() {
     const project=activeProject();if(!project||project.season?.phase!=='complete')return;
-    const finalElo=new Map();
-    const finalRanks=calculateAutomaticRankings(project,project.settings.conferenceChampionships?project.season.weeks.length+1:project.season.weeks.length);
-    finalRanks.forEach((entry)=>finalElo.set(entry.id,entry.elo));
+    const saved = project.history.find((item) => item.year === project.season.year)?.finalEloByTeam;
+    const finalElo = saved || Object.fromEntries(calculateAutomaticRankings(project, project.season.weeks.length + Number(project.season.settings.conferenceChampionships)).map((entry) => [entry.id, entry.elo]));
     project.teams.forEach((team)=>{
       if(project.settings.ratingMode==='automatic'){
         const seeded=(value)=>clampRating(value+Math.floor(Math.random()*5)-2);
         team.attack=seeded(team.attack);team.defense=seeded(team.defense);
       }
-      team.previousFinalElo=finalElo.get(team.id)??team.previousFinalElo??null;
+      team.previousFinalElo=finalElo[team.id]??team.previousFinalElo??null;
     });
     project.currentYear=project.season.year+1;project.season=null;saveProjects();renderAll();selectWorkspacePanel('season-setup-panel');
   }
@@ -1759,12 +2141,6 @@
   function attachEvents() {
     $('leave-project').addEventListener('click',()=>{activeId='';saveProjects();renderAll();});
     document.querySelectorAll('.workspace-tab').forEach((button)=>button.addEventListener('click',()=>selectWorkspacePanel(button.dataset.target)));
-    document.querySelectorAll('.main-nav a').forEach((link)=>link.addEventListener('click',()=>{
-      const target=link.getAttribute('href');
-      document.querySelectorAll('.main-nav a').forEach((item)=>item.classList.toggle('active',item===link));
-      if(target==='#season-workspace'){if(activeProject())selectWorkspacePanel('season-setup-panel');else document.getElementById('season-workspace').scrollIntoView({behavior:'smooth'});}
-      if(target==='#team-management'){if(activeProject())selectWorkspacePanel('team-management');else document.getElementById('season-workspace').scrollIntoView({behavior:'smooth'});}
-    }));
     ['season-year','game-mode','ranking-mode','ranked-count','rating-mode','playoff-size','custom-playoff-size','g6-size','g6-custom-count','g6-routing','conference-championships','bowls-enabled'].forEach((id)=>$(id).addEventListener('change',saveSettingFields));
     $('g6-size').addEventListener('change',()=>{$('g6-custom-field').hidden=$('g6-size').value!=='custom';});
     $('autobid-other').addEventListener('click',()=>{const p=activeProject();if(p&&!locked(p))$('autobid-dialog').showModal();});
@@ -1793,7 +2169,6 @@
 
   function initialize() {
     activeId='';
-    const selector=$('fcs-team-select');FCS_TEAMS.forEach((name)=>selector.append(new Option(name,name)));
     attachEvents();renderAll();
     selectWorkspacePanel('season-setup-panel');
   }

@@ -231,7 +231,7 @@
         gamesPlayed: state.gamesPlayed,
         record: `${state.wins}-${state.losses}`,
         winPercentage,
-        pointDifferential: state.pointsFor - state.pointsAgainst,
+        rawPointDifferential: state.pointsFor - state.pointsAgainst,
         scheduleStrength,
         pointDifferential,
         hasTop15EloWin: state.hasTop15EloWin,
