@@ -4,6 +4,7 @@ const form = document.querySelector('#soccer-settings');
 const fields = form.elements;
 const result = document.querySelector('#soccer-result');
 const dialog = document.querySelector('#soccer-watch');
+const liveGoals = document.querySelector('#soccer-live-goals');
 const liveScore = document.querySelector('#soccer-live-score');
 const clock = document.querySelector('#soccer-minute');
 const liveGoal = document.querySelector('#soccer-live-goal');
@@ -69,18 +70,25 @@ function renderResult(names, match) {
     result.append(element('p', `(${match.shootout.tally.join('–')} on penalties)`, 'soccer-result-note'));
   }
   result.append(element('p', outcome(names, match), 'soccer-result-note'));
+  if (match.goals.length) {
+    const columns = makeGoalColumns(names);
+    match.goals.forEach(({ side, minute }) => addGoal(columns, side, minute));
+    result.append(columns);
+  }
+}
+
+function makeGoalColumns(names) {
   const columns = element('div', '', 'soccer-goal-columns');
-  names.forEach((name, side) => {
-    const column = element('div', '');
+  names.forEach((name) => {
     const list = element('ul', '');
     list.setAttribute('aria-label', `${name} goals`);
-    match.goals.filter((goal) => goal.side === side).forEach(({ minute }) => {
-      list.append(element('li', `⚽ ${minute}′`));
-    });
-    column.append(list);
-    columns.append(column);
+    columns.append(list);
   });
-  if (match.goals.length) result.append(columns);
+  return columns;
+}
+
+function addGoal(columns, side, minute) {
+  columns.children[side].append(element('li', `⚽ ${minute}′`));
 }
 
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -124,6 +132,9 @@ async function watchMatch(names, match) {
   const score = [0, 0];
   const goals = new Map(match.goals.map(({ minute, side }) => [minute, side]));
   showScore(liveScore, names, score);
+  const columns = makeGoalColumns(names);
+  liveGoals.replaceChildren(columns);
+  liveGoals.hidden = true;
   clock.textContent = '0′';
   liveGoal.hidden = true;
   shootoutPanel.hidden = true;
@@ -139,10 +150,12 @@ async function watchMatch(names, match) {
     liveGoal.hidden = side === undefined;
     if (side !== undefined) {
       score[side]++;
+      addGoal(columns, side, minute);
+      liveGoals.hidden = false;
       showScore(liveScore, names, score);
       liveGoal.replaceChildren(element('span', '⚽'), element('strong', 'GOAL'), element('div', names[side]));
     }
-    await wait(side === undefined ? 500 : 2000);
+    await wait(side === undefined ? 250 : 2000);
   }
   if (token !== playback) return;
   liveGoal.hidden = true;
