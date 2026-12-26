@@ -11,8 +11,8 @@ let playback = 0;
 
 const nameOf = (team) => typeof team === 'string' ? team : team.name;
 
-export function teamLabel(team) {
-  const label = element('span', '', 'soccer-team');
+export function teamLabel(team, stacked = false) {
+  const label = element('span', '', stacked ? 'soccer-team score-team soccer-team-stack' : 'soccer-team');
   if (team.logo) {
     const image = element('img', '');
     image.src = team.logo;
@@ -21,7 +21,7 @@ export function teamLabel(team) {
     image.addEventListener('error', () => image.remove(), { once: true });
     label.append(image);
   }
-  label.append(nameOf(team));
+  label.append(stacked ? element('strong', nameOf(team)) : nameOf(team));
   return label;
 }
 
@@ -34,9 +34,9 @@ export function element(tag, content, className = '') {
 
 function showScore(container, names, score) {
   container.replaceChildren(
-    teamLabel(names[0]),
+    teamLabel(names[0], true),
     element('strong', score.join('–')),
-    teamLabel(names[1])
+    teamLabel(names[1], true)
   );
 }
 
@@ -57,7 +57,11 @@ export function renderResult(result, names, match) {
   if (match.goals.length) {
     const columns = makeGoalColumns(names);
     match.goals.forEach(({ side, minute }) => addGoal(columns, side, minute));
-    result.append(columns);
+    const heading = element('div', '', 'plays-header');
+    const title = element('div', '');
+    title.append(element('span', '', 'play-live'), element('strong', 'GOAL LOG'));
+    heading.append(title);
+    result.append(element('div', '', 'result-divider'), heading, columns);
   }
 }
 

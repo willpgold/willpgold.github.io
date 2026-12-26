@@ -186,3 +186,55 @@
 }
 .league-seed { display: flex; align-items: center; gap: 7px; }
 .league-advances { font-weight: 700; background: var(--blue); }
+
+/* Match the shared GOLD SIMS game and season surfaces. */
+.soccer .card-heading h2,
+.soccer .settings-head h2,
+.soccer .result-top h2,
+.soccer .form-row label,
+.soccer .setting label {
+  margin: 0;
+  font-size: inherit;
+}
+
+.soccer .card-heading h2,
+.soccer .settings-head h2 { font-size: 15px; }
+
+.soccer .select-wrap select,
+.soccer .rating-inputs input {
+  background: transparent;
+  border: 0;
+  color: var(--ink);
+}
+
+.soccer-picker { min-width: 0; }
+.soccer .select-wrap select { padding-inline: 2px; font-size: 11px; }
+.soccer .rating-inputs input { min-height: 0; padding: 0; }
+.soccer .team-mini img { width: 100%; height: 100%; object-fit: contain; }
+.soccer .result-top { margin-bottom: 18px; }
+
+.soccer-team-stack {
+  display: flex;
+  justify-self: center;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.soccer-score .soccer-team-stack:first-child,
+.soccer-score .soccer-team-stack:last-child { justify-self: center; }
+.soccer-team-stack img { width: 42px; height: 42px; }
+.soccer-fixture-score { font: 700 18px Arial, sans-serif; }
+.league-fixture .soccer-team-stack img { width: 32px; height: 32px; }
+.league-fixture .league-actions { gap: 4px; margin-top: 5px; }
+
+.soccer-season .workspace-heading h1 {
+  margin: 12px 0 7px;
+  font-size: clamp(30px, 4vw, 42px);
+  letter-spacing: -.05em;
+}
+.soccer-season .week-side-panel { min-width: 0; }
+.soccer-season .week-side-panel :is(th, td) {
+  padding: 5px 4px;
+  font-size: 10px;
+}
+.soccer-season .week-side-panel .soccer-team img { width: 18px; height: 18px; }

@@ -1,6 +1,6 @@
 import { simulateSoccer } from './soccer-engine.js?v=e290208';
 import { clubs } from './soccer-roster.js?v=fdfda41';
-import { renderResult, teamLabel, watchMatch } from './soccer-watch.js?v=1d88ebc';
+import { renderResult, teamLabel, watchMatch } from './soccer-watch.js?v=020f1c9';
 
 const form = document.querySelector('#soccer-settings');
 const fields = form.elements;
@@ -9,21 +9,24 @@ for (const [side, select] of [fields.home, fields.away].entries()) {
   clubs.forEach((team) => select.add(new Option(team.name, team.id)));
   select.add(new Option('Custom team', 'custom'));
   select.value = side === 0 ? '331' : '367';
-  const mark = document.createElement('span');
-  select.parentElement.after(mark);
+  const prefix = side === 0 ? 'home' : 'away';
+  const mark = document.querySelector(`[data-picker-mark="${prefix}"]`);
+  const ratingTeam = document.querySelector(`[data-rating-team="${prefix}"]`);
   const custom = document.createElement('input');
   custom.name = side === 0 ? 'customHome' : 'customAway';
   custom.maxLength = 40;
   custom.placeholder = 'Team name';
   const label = document.createElement('label');
   label.append('Custom team name', custom);
-  select.parentElement.after(label);
+  select.closest('.soccer-picker').append(label);
   function updateCustom() {
     const team = clubs.find((club) => club.id === select.value);
     const enabled = select.value === 'custom';
-    mark.replaceChildren(...(team ? [teamLabel(team)] : []));
+    const selected = team || { name: custom.value.trim() || 'Custom team' };
+    ratingTeam.replaceChildren(teamLabel(selected));
+    const crest = teamLabel(selected).querySelector('img');
+    mark.replaceChildren(...(crest ? [crest] : []));
     if (team) {
-      const prefix = side === 0 ? 'home' : 'away';
       fields[prefix + 'Attack'].value = team.attack;
       fields[prefix + 'Defense'].value = team.defense;
     }
@@ -32,6 +35,7 @@ for (const [side, select] of [fields.home, fields.away].entries()) {
     custom.required = enabled;
   }
   select.addEventListener('change', updateCustom);
+  custom.addEventListener('input', updateCustom);
   updateCustom();
 }
 

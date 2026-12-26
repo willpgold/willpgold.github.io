@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700;900&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="style.css?v=76e0d01" />
-  <link rel="stylesheet" href="soccer.css?v=a44ffa5" />
+  <link rel="stylesheet" href="soccer.css?v=34974d3" />
 </head>
 <body>
   <header class="topbar">
@@ -24,23 +24,39 @@
   </header>
 
   <main class="soccer">
-    <h1>Soccer match simulator</h1>
+    <section class="intro">
+      <div><div class="eyebrow"><span class="live-dot"></span> SOCCER · GAME SIMULATOR</div>
+        <h1>Soccer <span>match simulator</span></h1>
+        <p>Set the matchup, then simulate the game or watch it unfold.</p>
+      </div>
+      <div class="season-stamp"><span>GAME FORMAT</span><strong>2 × 45:00</strong></div>
+    </section>
     <div class="sim-layout">
       <form class="setup-card" id="soccer-settings">
-        <h2>Set up the match</h2>
-        <div class="soccer-teams">
-          <fieldset>
-            <legend>Home team</legend>
-            <label>Team <select name="home"></select></label>
-            <label>Attack <input name="homeAttack" type="number" min="0" max="100" required value="80"></label>
-            <label>Defense <input name="homeDefense" type="number" min="0" max="100" required value="80"></label>
-          </fieldset>
-          <fieldset>
-            <legend>Away team</legend>
-            <label>Team <select name="away"></select></label>
-            <label>Attack <input name="awayAttack" type="number" min="0" max="100" required value="80"></label>
-            <label>Defense <input name="awayDefense" type="number" min="0" max="100" required value="80"></label>
-          </fieldset>
+        <div class="card-heading"><div><span class="step">01</span><h2>Set up the matchup</h2></div></div>
+        <div class="form-row"><label for="soccer-home">HOME TEAM</label><label for="soccer-away">AWAY TEAM</label></div>
+        <div class="team-selects">
+          <div class="soccer-picker"><div class="select-wrap"><span class="team-mini" data-picker-mark="home"></span><select id="soccer-home" name="home"></select></div></div>
+          <span class="at-sign">VS</span>
+          <div class="soccer-picker"><div class="select-wrap"><span class="team-mini" data-picker-mark="away"></span><select id="soccer-away" name="away"></select></div></div>
+        </div>
+        <div class="divider"></div>
+        <div class="settings-head"><div><span class="step">02</span><h2>Team ratings</h2></div><span class="settings-note">EDITABLE FOR THIS GAME</span></div>
+        <div class="rating-grid">
+          <div class="rating-team">
+            <div class="rating-team-name" data-rating-team="home"></div>
+            <div class="rating-inputs">
+              <div class="setting"><label for="home-attack">ATTACK</label><input id="home-attack" name="homeAttack" type="number" min="0" max="100" required value="80"></div>
+              <div class="setting"><label for="home-defense">DEFENSE</label><input id="home-defense" name="homeDefense" type="number" min="0" max="100" required value="80"></div>
+            </div>
+          </div>
+          <div class="rating-team">
+            <div class="rating-team-name" data-rating-team="away"></div>
+            <div class="rating-inputs">
+              <div class="setting"><label for="away-attack">ATTACK</label><input id="away-attack" name="awayAttack" type="number" min="0" max="100" required value="80"></div>
+              <div class="setting"><label for="away-defense">DEFENSE</label><input id="away-defense" name="awayDefense" type="number" min="0" max="100" required value="80"></div>
+            </div>
+          </div>
         </div>
         <label class="soccer-neutral"><input name="neutral" type="checkbox"> Neutral venue</label>
         <label>If tied after 90′
@@ -62,7 +78,7 @@
         </div>
       </form>
       <section class="result-card" aria-labelledby="soccer-result-title">
-        <h2 id="soccer-result-title">Match result</h2>
+        <div class="result-top"><div><span class="step">03</span><h2 class="result-label" id="soccer-result-title">MATCH RESULT</h2></div></div>
         <div id="soccer-result" aria-live="polite"><p>Ready for kickoff.</p></div>
       </section>
     </div>
@@ -85,6 +101,6 @@
       <p id="soccer-live-result" aria-live="polite"></p>
     </div>
   </dialog>
-  <script type="module" src="soccer.js?v=5cab647"></script>
+  <script type="module" src="soccer.js?v=4f56431"></script>
 </body>
 </html>

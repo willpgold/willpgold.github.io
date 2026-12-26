@@ -1,6 +1,6 @@
 import { clubs, leagues } from './soccer-roster.js?v=fdfda41';
 import { simulateSoccer } from './soccer-engine.js?v=e290208';
-import { element, teamLabel, watchMatch } from './soccer-watch.js?v=1d88ebc';
+import { element, teamLabel, watchMatch } from './soccer-watch.js?v=020f1c9';
 import {
   advancePlayoff, createPlayoff, defaultSchedule, formats, needsExtraTime,
   playoffGameRules, playoffSeeds, rankRows, scheduleLeague, shuffle, standings
@@ -117,7 +117,7 @@ function openProject(next) {
 }
 
 function projectHome() {
-  const section = element('div', '', 'league-stack');
+  const section = element('div', '', 'project-home league-stack');
   section.append(element('h2', 'Create a project'));
   const choices = element('div', '', 'sim-hub-grid');
   for (const preset of [...leagues, null]) {
@@ -134,7 +134,7 @@ function projectHome() {
   section.append(choices, element('h2', 'Saved projects'));
   if (!projects.length) section.append(element('p', 'No saved projects yet.'));
   for (const saved of projects) {
-    const card = element('article', '', 'setup-card league-actions');
+    const card = element('article', '', 'project-home-card');
     card.append(element('strong', saved.name), element('span', `${saved.league} · ${saved.year}`));
     card.append(uiButton('Open project', () => openProject(saved)), uiButton('Delete project', () => {
       if (!window.confirm(`Delete “${saved.name}” and its saved seasons?`)) return;
@@ -167,7 +167,7 @@ function scheduleFields(setting, update, inheritance = false) {
 }
 
 function setupPanel() {
-  const section = element('section', '', 'setup-card league-stack');
+  const section = element('section', '', 'workspace-panel league-stack');
   const locked = project.season !== null;
   section.append(element('h2', 'Season setup'));
   if (locked) {
@@ -215,7 +215,7 @@ function addClub(team) {
 }
 
 function teamPanel() {
-  const section = element('section', '', 'setup-card league-stack');
+  const section = element('section', '', 'workspace-panel league-stack');
   section.append(element('h2', 'Teams & divisions'));
   const locked = project.season !== null;
   if (!locked) {
@@ -444,9 +444,12 @@ function fixtureCard(game, tie) {
   if (entryMode === 'manual') actions.append(edit, sim, watch);
   else actions.append(sim, watch, edit);
   if (game.neutral) card.append(element('small', 'Neutral venue'));
-  const line = element('div', '', 'soccer-score');
-  line.append(teamLabel(teams[0]), element('strong', scoreText(game.result)), teamLabel(teams[1]));
-  card.append(line, actions);
+  const line = element('div', '', 'game-card-teams');
+  const center = element('div', '', 'game-card-score-actions');
+  actions.className = 'league-actions game-card-actions';
+  center.append(element('strong', scoreText(game.result), 'soccer-fixture-score'), actions);
+  line.append(teamLabel(teams[0], true), center, teamLabel(teams[1], true));
+  card.append(line);
   return card;
 }
 
@@ -466,11 +469,11 @@ function standingsTable(rows, colors, badges = true) {
 }
 
 function showTables(section, rows, games) {
-  section.append(element('h3', 'League standings'), standingsTable(rows, project.colors));
+  section.append(element('h4', 'League standings'), standingsTable(rows, project.colors));
   for (const division of project.divisions) {
     const members = rows.filter((row) => row.team.division === division.id);
     if (!members.length) continue;
-    section.append(element('h3', division.name),
+    section.append(element('h4', division.name),
       standingsTable(rankRows(members, games, project.season.tieOrder), null));
   }
 }
@@ -586,7 +589,7 @@ function nextYear() {
 }
 
 function seasonPanel() {
-  const section = element('section', '', 'setup-card league-stack');
+  const section = element('section', '', 'workspace-panel league-stack');
   const season = project.season;
   if (!season) {
     section.append(element('p', 'Create a schedule from Setup to start the season.'));
@@ -594,6 +597,9 @@ function seasonPanel() {
   }
   const games = season.weeks.flat();
   const rows = standings(project.teams, games, season.tieOrder);
+  const layout = element('div', '', 'week-layout');
+  const matchList = element('div', '', 'league-stack');
+  const sidebar = element('aside', '', 'week-side-panel league-stack');
   if (season.phase === 'complete') {
     const champ = element('h2', 'Champion · ');
     champ.append(teamLabel(teamById(season.champion)));
@@ -603,7 +609,9 @@ function seasonPanel() {
     const fixtures = currentGames(season);
     const heading = season.phase === 'regular' ? `Week ${season.week + 1} of ${season.weeks.length}`
       : roundName(round.formats.length - 1 - round.round);
-    section.append(element('h2', heading));
+    const toolbar = element('div', '', 'week-toolbar');
+    const lead = element('div', '');
+    lead.append(element('strong', heading));
     const actions = element('div', '', 'league-actions');
     const mode = select([['automatic', 'Automatic'], ['manual', 'Manual']], entryMode);
     onChange(mode, () => { entryMode = mode.value; season.entryMode = mode.value; }, true);
@@ -617,19 +625,22 @@ function seasonPanel() {
       }, 'primary-button');
       actions.append(bulk);
     }
-    section.append(actions);
+    toolbar.append(lead, actions);
+    section.append(toolbar);
     const list = element('div', '', 'game-list league-stack');
     fixtures.forEach(({ game, tie }) => list.append(fixtureCard(game, tie)));
-    section.append(list);
+    matchList.append(list);
     if (season.phase === 'regular') {
       const playing = new Set(fixtures.flatMap(({ game }) => [game.home, game.away]));
       const idle = project.teams.filter((team) => !playing.has(team.id));
-      if (idle.length) section.append(element('p', 'Byes: ' + idle.map((team) => team.name).join(', ')));
+      if (idle.length) matchList.append(element('p', 'Byes: ' + idle.map((team) => team.name).join(', ')));
     }
     if (!pending.length && season.phase === 'regular') section.append(element('p', 'Results are complete. Review the standings before continuing.'));
   }
   if (season.playoff) section.append(element('h3', 'Playoff bracket'), renderBracket(season.playoff));
-  showTables(section, rows, games);
+  showTables(sidebar, rows, games);
+  layout.append(matchList, sidebar);
+  section.append(layout);
   if (season.phase !== 'complete' && currentGames(season).every(({ game }) => game.result)) {
     section.append(uiButton(season.phase === 'regular' && season.week === season.weeks.length - 1
       ? project.playoff.size ? 'Start playoffs' : 'Finish season' : 'Advance', advanceWeek, 'primary-button'));
@@ -638,7 +649,7 @@ function seasonPanel() {
 }
 
 function historyPanel() {
-  const section = element('section', '', 'setup-card league-stack');
+  const section = element('section', '', 'workspace-panel league-stack');
   section.append(element('h2', 'Season history'));
   if (!project.history.length) section.append(element('p', 'No completed seasons yet.'));
   for (const year of [...project.history].reverse()) {
