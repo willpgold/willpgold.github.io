@@ -44,7 +44,7 @@
 .soccer label[hidden] { display: none; }
 
 .soccer select,
-.soccer input[type="number"] {
+.soccer input[type="number"]:not(:where(.editable-score input)) {
   width: 100%;
   min-height: 34px;
   border: 1px solid var(--line);
