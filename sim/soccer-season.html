@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#b42200" />
+  <title>Soccer Full Season | GOLD SIMS</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css?v=957faef" />
+  <link rel="stylesheet" href="soccer.css?v=a44ffa5" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="header-brand">
+      <a class="site-home-link" href="./" aria-label="Back to the GOLD SIMS hub" title="Back to GOLD SIMS"><span aria-hidden="true">←</span></a>
+      <a class="brand" href="./" aria-label="GOLD SIMS hub"><span class="brand-gold">GOLD</span><span class="brand-name">SIMS</span></a>
+      <nav class="sport-switch" aria-label="Season sport">
+        <a class="sport-badge" href="season.html">NCAAF</a>
+        <a class="sport-badge" href="soccer-season.html" aria-current="page">Soccer</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="soccer-season soccer">
+    <h1>Soccer Season Simulator</h1>
+    <p id="project-message" class="inline-message" role="status"></p>
+    <div id="soccer-project"></div>
+  </main>
+  <dialog class="seed-dialog" id="season-form-dialog" aria-labelledby="season-dialog-title">
+    <h2 id="season-dialog-title"></h2>
+    <form id="season-dialog-form"></form>
+  </dialog>
+  <dialog class="watch-dialog soccer-watch" id="soccer-watch" aria-labelledby="soccer-watch-title">
+    <div class="dialog-head">
+      <h2 id="soccer-watch-title">Live match</h2>
+      <button class="close-dialog" id="soccer-close" type="button" aria-label="Close simulation">×</button>
+    </div>
+    <div class="soccer-watch-body">
+      <div class="soccer-score" id="soccer-live-score"></div>
+      <div class="soccer-clock" id="soccer-minute"></div>
+      <div class="soccer-goal" id="soccer-live-goal" aria-live="polite" hidden></div>
+      <div id="soccer-live-goals" hidden></div>
+      <section id="soccer-shootout" aria-labelledby="soccer-shootout-title" hidden>
+        <h3 id="soccer-shootout-title">Penalty Shootout</h3>
+        <div id="soccer-penalty-rows"></div>
+        <p id="soccer-penalty-score" aria-live="polite"></p>
+      </section>
+      <p id="soccer-live-result" aria-live="polite"></p>
+    </div>
+  </dialog>
+  <script type="module" src="soccer-season.js?v=0e3fd4c"></script>
+</body>
+</html>

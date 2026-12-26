@@ -118,3 +118,71 @@
   .sport-switch { margin-inline-start: 6px; }
   .sport-switch .sport-badge { font-size: 10px; padding: 4px 5px; }
 }
+
+.soccer-team {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.soccer-team img {
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
+}
+.soccer-score .soccer-team:first-child { justify-self: end; }
+.soccer-score .soccer-team:last-child { justify-self: start; }
+.league-stack { display: grid; gap: 12px; }
+.league-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 8px;
+}
+.league-actions > .league-control { margin: 0; }
+.league-block {
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+}
+.league-table-wrap { overflow-x: auto; }
+.league-table {
+  width: 100%;
+  border-collapse: collapse;
+  white-space: nowrap;
+}
+.league-table :is(th, td) {
+  padding: 5px 8px;
+  text-align: left;
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+}
+.league-table input[type="number"] { width: 72px; }
+.league-table select { min-width: 110px; }
+.league-green { background: #d1ecd9; }
+.league-blue { background: #d8eaf8; }
+.league-red { background: #f7d7cf; }
+.league-fixture .league-actions { justify-content: center; margin-top: 10px; }
+.league-score-fields {
+  display: flex;
+  gap: 12px;
+  border: 1px solid var(--line);
+  margin-bottom: 12px;
+}
+.league-score-fields[hidden] { display: none; }
+.league-score-fields input { width: 100%; }
+.league-bracket {
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  padding-bottom: 8px;
+}
+.league-bracket-round { min-width: 200px; flex: 1; }
+.league-bracket-tie {
+  display: grid;
+  gap: 5px;
+  margin: 8px 0;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+.league-seed { display: flex; align-items: center; gap: 7px; }
+.league-advances { font-weight: 700; background: var(--blue); }

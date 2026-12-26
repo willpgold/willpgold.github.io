@@ -6,7 +6,7 @@ function chance(attack, defense) {
   return Math.max(0.001, Math.min(0.495, BASE_CHANCE + RATING_WEIGHT * (attack - defense)));
 }
 
-export function simulateSoccer({ home, away, neutral, tieRule }, random = Math.random) {
+export function simulateSoccer({ home, away, neutral, tieRule, secondLeg }, random = Math.random) {
   const bonus = neutral ? 0 : HOME_BONUS;
   const chances = [chance(home.attack + bonus, away.defense), chance(away.attack, home.defense + bonus)];
   const score = [0, 0];
@@ -25,11 +25,14 @@ export function simulateSoccer({ home, away, neutral, tieRule }, random = Math.r
   }
 
   while (minute < 90) playMinute();
-  const tied = () => score[0] === score[1];
+  const regulation = [...score];
+  const tied = () => secondLeg
+    ? score[0] + secondLeg[0] === score[1] + secondLeg[1]
+    : score[0] === score[1];
   let shootout = null;
   if (tied() && tieRule === 'golden') {
     while (playMinute() === null) { /* The first goal ends the match. */ }
-  } else if (tied() && tieRule === 'shootout') {
+  } else if (tied() && tieRule === 'shootout' && (!secondLeg || score[1] === secondLeg[0])) {
     while (minute < 120) playMinute();
     if (tied()) {
       const tally = [0, 0];
@@ -44,5 +47,5 @@ export function simulateSoccer({ home, away, neutral, tieRule }, random = Math.r
       shootout = { tally, attempts };
     }
   }
-  return { score, goals, minute, shootout };
+  return { score, regulation, goals, minute, shootout };
 }
