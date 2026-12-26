@@ -1,0 +1,17 @@
+.season-sport-header .sport-switch {
+  margin-inline-start: 16px;
+}
+
+@media (max-width: 440px) {
+  .season-sport-header {
+    grid-template-columns: 1fr;
+    padding-bottom: 8px;
+    row-gap: 8px;
+  }
+
+  .season-sport-header .sport-switch {
+    grid-column: 1;
+    grid-row: 2;
+    margin-inline-start: 0;
+  }
+}
