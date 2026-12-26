@@ -37,6 +37,91 @@ for (const [side, select] of [fields.home, fields.away].entries()) {
   select.addEventListener('change', updateCustom);
   custom.addEventListener('input', updateCustom);
   updateCustom();
+  createSearchPicker(select);
+}
+
+function createSearchPicker(select) {
+  const wrap = select.closest('.select-wrap');
+  const search = document.createElement('input');
+  search.type = 'search';
+  search.className = 'team-picker-input';
+  search.autocomplete = 'off';
+  search.placeholder = 'Search teams';
+  search.id = select.id;
+  select.removeAttribute('id');
+  select.hidden = true;
+
+  const list = document.createElement('div');
+  list.className = 'team-picker-list';
+  list.hidden = true;
+  list.id = `${search.id}-matches`;
+  search.setAttribute('aria-controls', list.id);
+  wrap.append(search, list);
+
+  const normalize = (value) => value.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+  const options = [...select.options].map((option) => ({
+    value: option.value,
+    name: option.text,
+    club: clubs.find(({ id }) => id === option.value)
+  }));
+  function close() {
+    list.hidden = true;
+    search.value = select.selectedOptions[0].text;
+  }
+  function choose(value) {
+    select.value = value;
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+    search.focus();
+    close();
+  }
+  function show(value) {
+    const query = normalize(value.trim());
+    const matches = options.filter(({ name }) => normalize(name).includes(query));
+    list.replaceChildren();
+    for (const { value, name, club } of matches) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'team-picker-option';
+      const mark = document.createElement('span');
+      mark.className = 'team-mark small';
+      const logo = club && teamLabel(club).querySelector('img');
+      if (logo) mark.append(logo);
+      const label = document.createElement('span');
+      label.textContent = name;
+      button.append(mark, label);
+      button.addEventListener('click', () => choose(value));
+      list.append(button);
+    }
+    if (!matches.length) {
+      const empty = document.createElement('span');
+      empty.className = 'team-picker-empty';
+      empty.textContent = 'No matching teams';
+      list.append(empty);
+    }
+    list.hidden = false;
+  }
+  search.addEventListener('focus', () => { search.select(); show(''); });
+  search.addEventListener('click', () => { if (list.hidden) { search.select(); show(''); } });
+  search.addEventListener('input', () => show(search.value));
+  wrap.addEventListener('focusout', (event) => { if (!wrap.contains(event.relatedTarget)) close(); });
+  wrap.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && !list.hidden) {
+      event.preventDefault();
+      search.focus();
+      close();
+    } else if (event.key === 'Enter' && event.target === search && !list.hidden) {
+      event.preventDefault();
+      list.querySelector('button')?.click();
+    } else if (['ArrowDown', 'ArrowUp'].includes(event.key) && !list.hidden) {
+      event.preventDefault();
+      const buttons = [...list.querySelectorAll('button')];
+      const current = buttons.indexOf(document.activeElement);
+      const next = event.key === 'ArrowDown' ? current + 1 : current - 1;
+      if (next < 0 && current >= 0) search.focus();
+      else buttons[next < 0 ? buttons.length - 1 : next]?.focus();
+    }
+  });
+  close();
 }
 
 fields.tieRule.addEventListener('change', () => {
