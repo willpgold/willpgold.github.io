@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700;900&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="style.css?v=76e0d01" />
-  <link rel="stylesheet" href="soccer.css?v=34974d3" />
+  <link rel="stylesheet" href="soccer.css?v=227a305" />
 </head>
 <body>
   <header class="topbar">
@@ -33,12 +33,17 @@
     </section>
     <div class="sim-layout">
       <form class="setup-card" id="soccer-settings">
-        <div class="card-heading"><div><span class="step">01</span><h2>Set up the matchup</h2></div></div>
+        <div class="card-heading"><div><span class="step">01</span><h2>Set up the matchup</h2></div><span class="status"><span></span> READY</span></div>
         <div class="form-row"><label for="soccer-home">HOME TEAM</label><label for="soccer-away">AWAY TEAM</label></div>
         <div class="team-selects">
-          <div class="soccer-picker"><div class="select-wrap"><span class="team-mini" data-picker-mark="home"></span><select id="soccer-home" name="home"></select></div></div>
+          <div class="soccer-picker"><div class="select-wrap"><span class="team-mini" data-picker-mark="home"></span><select id="soccer-home" name="home"></select><span class="chevron" aria-hidden="true">⌄</span></div></div>
           <span class="at-sign">VS</span>
-          <div class="soccer-picker"><div class="select-wrap"><span class="team-mini" data-picker-mark="away"></span><select id="soccer-away" name="away"></select></div></div>
+          <div class="soccer-picker"><div class="select-wrap"><span class="team-mini" data-picker-mark="away"></span><select id="soccer-away" name="away"></select><span class="chevron" aria-hidden="true">⌄</span></div></div>
+        </div>
+        <div class="venue-line"><span class="venue-icon">⌂</span><div><span class="venue-title">VENUE</span><strong>Choose a match venue</strong></div></div>
+        <div class="venue-choice" role="group" aria-label="Game venue">
+          <label class="venue-option"><input name="venue" type="radio" value="home" checked><span>Home stadium</span></label>
+          <label class="venue-option"><input name="venue" type="radio" value="neutral"><span>Neutral site</span></label>
         </div>
         <div class="divider"></div>
         <div class="settings-head"><div><span class="step">02</span><h2>Team ratings</h2></div><span class="settings-note">EDITABLE FOR THIS GAME</span></div>
@@ -58,7 +63,6 @@
             </div>
           </div>
         </div>
-        <label class="soccer-neutral"><input name="neutral" type="checkbox"> Neutral venue</label>
         <label>If tied after 90′
           <select name="tieRule">
             <option value="draw">End in a draw</option>
@@ -73,8 +77,8 @@
         </label>
         <p id="soccer-error" class="error-message" role="alert" hidden></p>
         <div class="action-buttons">
-          <button class="run-button" type="submit">Simulate match</button>
-          <button class="watch-button" type="submit" value="watch">Watch simulation</button>
+          <button class="run-button" type="submit"><span class="play-icon" aria-hidden="true">▶</span><span>Simulate match</span><span class="button-arrow" aria-hidden="true">↗</span></button>
+          <button class="watch-button" type="submit" value="watch"><span aria-hidden="true">▤</span> Watch simulation</button>
         </div>
       </form>
       <section class="result-card" aria-labelledby="soccer-result-title">
@@ -101,6 +105,6 @@
       <p id="soccer-live-result" aria-live="polite"></p>
     </div>
   </dialog>
-  <script type="module" src="soccer.js?v=7dfa98a"></script>
+  <script type="module" src="soccer.js?v=1059876"></script>
 </body>
 </html>

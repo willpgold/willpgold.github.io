@@ -1,6 +1,6 @@
 import { simulateSoccer } from './soccer-engine.js?v=e290208';
 import { clubs } from './soccer-roster.js?v=fdfda41';
-import { renderResult, teamLabel, watchMatch } from './soccer-watch.js?v=020f1c9';
+import { renderResult, teamLabel, watchMatch } from './soccer-watch.js?v=e62b450';
 
 const form = document.querySelector('#soccer-settings');
 const fields = form.elements;
@@ -23,7 +23,14 @@ for (const [side, select] of [fields.home, fields.away].entries()) {
     const team = clubs.find((club) => club.id === select.value);
     const enabled = select.value === 'custom';
     const selected = team || { name: custom.value.trim() || 'Custom team' };
-    ratingTeam.replaceChildren(teamLabel(selected));
+    const ratingLabel = teamLabel(selected);
+    const ratingCrest = document.createElement('span');
+    ratingCrest.className = 'rating-logo';
+    const image = ratingLabel.querySelector('img');
+    if (image) ratingCrest.append(image);
+    const ratingName = document.createElement('strong');
+    ratingName.textContent = selected.name;
+    ratingTeam.replaceChildren(ratingCrest, ratingName);
     const crest = teamLabel(selected).querySelector('img');
     mark.replaceChildren(...(crest ? [crest] : []));
     if (team) {
@@ -43,7 +50,7 @@ for (const [side, select] of [fields.home, fields.away].entries()) {
 function createSearchPicker(select) {
   const wrap = select.closest('.select-wrap');
   const search = document.createElement('input');
-  search.type = 'search';
+  search.type = 'text';
   search.className = 'team-picker-input';
   search.autocomplete = 'off';
   search.placeholder = 'Search teams';
@@ -103,6 +110,12 @@ function createSearchPicker(select) {
   search.addEventListener('focus', () => { search.select(); show(''); });
   search.addEventListener('click', () => { if (list.hidden) { search.select(); show(''); } });
   search.addEventListener('input', () => show(search.value));
+  wrap.addEventListener('click', (event) => {
+    if (!event.target.closest('.team-picker-list') && event.target !== search) search.focus();
+  });
+  document.addEventListener('pointerdown', (event) => {
+    if (!list.hidden && !wrap.contains(event.target)) close();
+  });
   wrap.addEventListener('focusout', (event) => { if (!wrap.contains(event.relatedTarget)) close(); });
   wrap.addEventListener('keydown', (event) => {
     if (event.key === 'Escape' && !list.hidden) {
@@ -146,7 +159,7 @@ form.addEventListener('submit', (event) => {
   const match = simulateSoccer({
     home: { attack: fields.homeAttack.valueAsNumber, defense: fields.homeDefense.valueAsNumber },
     away: { attack: fields.awayAttack.valueAsNumber, defense: fields.awayDefense.valueAsNumber },
-    neutral: fields.neutral.checked,
+    neutral: fields.venue.value === 'neutral',
     tieRule: fields.tieRule.value === 'extra' ? fields.extraRule.value : 'draw'
   });
   const matchup = names.map((name, side) => {

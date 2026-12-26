@@ -1,6 +1,6 @@
 import { clubs, leagues } from './soccer-roster.js?v=fdfda41';
 import { simulateSoccer } from './soccer-engine.js?v=e290208';
-import { element, teamLabel, watchMatch } from './soccer-watch.js?v=020f1c9';
+import { element, teamLabel, watchMatch } from './soccer-watch.js?v=e62b450';
 import {
   advancePlayoff, createPlayoff, defaultSchedule, formats, needsExtraTime,
   playoffGameRules, playoffSeeds, rankRows, scheduleLeague, shuffle, standings
@@ -92,10 +92,11 @@ function openForm(title, fields, submit) {
     event.preventDefault();
     try { submit(); }
     catch (problem) { error.textContent = problem.message; return; }
-    dialog.close();
+    dialog.close('saved');
     save();
     render();
   };
+  dialog.returnValue = '';
   dialog.showModal();
 }
 
@@ -390,7 +391,7 @@ function scoreText(result) {
   return result.score.join('–') + suffix;
 }
 
-function scoreEntry(game, tie, teams) {
+function scoreEntry(game, tie, teams, regulation) {
   const rules = gameRules(tie);
   const previous = game.result;
   const scoreFields = (label, values) => {
@@ -399,55 +400,82 @@ function scoreEntry(game, tie, teams) {
     section.append(element('legend', label), ...inputs.map((field, index) => control(teams[index].name, field)));
     return { section, inputs, scores: () => inputs.map((field) => field.valueAsNumber) };
   };
-  const regulation = scoreFields('Score after 90 minutes', previous?.regulation);
   const extra = scoreFields('Goals scored in extra time', previous?.minute > 90
     ? previous.score.map((goals, index) => goals - previous.regulation[index]) : null);
   const pens = scoreFields('Penalty shootout score', previous?.shootout?.tally);
-  const allValid = ({ inputs }) => inputs.every((field) => field.validity.valid);
-  const reveal = ({ section, inputs }, shown) => {
-    section.hidden = !shown;
-    inputs.forEach((field) => { field.disabled = !shown; });
-  };
   function update() {
-    const showExtra = allValid(regulation) && rules.tieRule === 'shootout' &&
-      needsExtraTime(regulation.scores(), rules.secondLeg);
-    reveal(extra, showExtra);
-    const aggregate = regulation.scores().map((goals, i) => goals + extra.scores()[i] + (rules.secondLeg?.[i] || 0));
-    reveal(pens, showExtra && allValid(extra) && aggregate[0] === aggregate[1]);
+    const aggregate = regulation.map((goals, i) => goals + extra.scores()[i] + (rules.secondLeg?.[i] || 0));
+    const showPens = extra.inputs.every((field) => field.validity.valid) && aggregate[0] === aggregate[1];
+    pens.section.hidden = !showPens;
+    pens.inputs.forEach((field) => { field.disabled = !showPens; });
   }
-  openForm('Enter match result', [regulation.section, extra.section, pens.section], () => {
-    const score = regulation.scores().map((goals, i) => goals + (extra.section.hidden ? 0 : extra.scores()[i]));
+  openForm('Finish match result', [
+    element('p', `90-minute score: ${regulation.join('–')}`), extra.section, pens.section
+  ], () => {
+    const score = regulation.map((goals, i) => goals + extra.scores()[i]);
     const tally = pens.section.hidden ? null : pens.scores();
     if (tally && (tally[0] === tally[1] || (Math.max(...tally) > 5 && Math.abs(tally[0] - tally[1]) !== 1))) {
       throw new Error('Enter a decisive shootout score. Beyond five goals, the winner can lead by only one.');
     }
-    settle(game, {
-      score, regulation: regulation.scores(), minute: extra.section.hidden ? 90 : 120,
-      shootout: tally ? { tally } : null
-    }, false);
+    settle(game, { score, regulation, minute: 120, shootout: tally ? { tally } : null }, false);
   });
   dialogForm.oninput = update;
-  dialog.addEventListener('close', () => { dialogForm.oninput = null; }, { once: true });
+  dialog.addEventListener('close', () => { dialogForm.oninput = null; if (dialog.returnValue !== 'saved') render(); }, { once: true });
   update();
 }
 
-function fixtureCard(game, tie) {
+function fixtureCard(game, tie, refresh) {
   const card = element('article', '', 'week-game-card league-fixture');
   const teams = [teamById(game.home), teamById(game.away)];
-  const actions = element('div', '', 'league-actions');
-  const edit = uiButton(game.result ? 'Edit score' : 'Enter score', () => scoreEntry(game, tie, teams));
-  const sim = uiButton('Simulate', () => settle(game, simulate(game, tie)));
-  const watch = uiButton('Watch', () => {
+  const actions = element('div', '', 'game-card-actions');
+  actions.append(uiButton('Simulate', () => settle(game, simulate(game, tie)), 'mini-button'));
+  actions.append(uiButton('Watch', () => {
     const match = simulate(game, tie);
     watchMatch(teams, match, () => settle(game, match), tie ? (match.minute > 90 ? 'Full time · OT' : 'Full time') : undefined);
+  }, 'mini-button'));
+  const editor = element('div', '', 'editable-score');
+  const scoreInputs = teams.map((team, side) => {
+    const field = input('number', game.result?.regulation?.[side] ?? '', { min: 0, required: true });
+    field.inputMode = 'numeric';
+    field.setAttribute('aria-label', `${team.name} goals after 90 minutes`);
+    return field;
   });
-  if (entryMode === 'manual') actions.append(edit, sim, watch);
-  else actions.append(sim, watch, edit);
+  editor.append(scoreInputs[0], element('span', '–'), scoreInputs[1]);
+  const note = element('small', '', 'soccer-score-note');
+  function updateNote() {
+    note.textContent = game.result?.minute > 90 ? `Final ${scoreText(game.result)}` : '';
+  }
+  function applyScore() {
+    if (scoreInputs.some((field) => !field.validity.valid)) {
+      if (game.result) {
+        game.result = null;
+        updateNote();
+        save();
+        refresh();
+      }
+      return;
+    }
+    const regulation = scoreInputs.map((field) => field.valueAsNumber);
+    if (regulation.every((score, i) => score === game.result?.regulation?.[i])) return;
+    const rules = gameRules(tie);
+    if (rules.tieRule === 'shootout' && needsExtraTime(regulation, rules.secondLeg)) {
+      scoreEntry(game, tie, teams, regulation);
+      return;
+    }
+    settle(game, { score: regulation, regulation, minute: 90 }, false);
+    updateNote();
+    save();
+    refresh();
+  }
+  editor.addEventListener('change', applyScore);
+  editor.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter') { event.preventDefault(); applyScore(); }
+  });
+  updateNote();
   if (game.neutral) card.append(element('small', 'Neutral venue'));
   const line = element('div', '', 'game-card-teams');
   const center = element('div', '', 'game-card-score-actions');
-  actions.className = 'league-actions game-card-actions';
-  center.append(element('strong', scoreText(game.result), 'soccer-fixture-score'), actions);
+  center.append(editor, note, actions);
   line.append(teamLabel(teams[0], true), center, teamLabel(teams[1], true));
   card.append(line);
   return card;
@@ -616,35 +644,45 @@ function seasonPanel() {
     const mode = select([['automatic', 'Automatic'], ['manual', 'Manual']], entryMode);
     onChange(mode, () => { entryMode = mode.value; season.entryMode = mode.value; }, true);
     actions.append(control('Results this week', mode));
-    const pending = fixtures.filter(({ game }) => !game.result);
-    if (pending.length && entryMode === 'automatic') {
-      const bulk = uiButton(pending.length === fixtures.length ? 'Simulate all games' : 'Simulate remaining games', () => {
-        for (const { game, tie } of pending) settle(game, simulate(game, tie), false);
-        save();
-        render();
-      }, 'primary-button');
-      actions.append(bulk);
-    }
+    const progress = element('span', '', 'soccer-week-progress');
+    actions.append(progress);
+    const refreshProgress = () => {
+      const pending = fixtures.filter(({ game }) => !game.result);
+      progress.replaceChildren();
+      if (!pending.length) {
+        const lastWeek = season.phase === 'regular' && season.week === season.weeks.length - 1;
+        const label = lastWeek ? (project.playoff.size ? 'Start playoffs' : 'Finish season') : 'Advance';
+        progress.append(uiButton(label, advanceWeek, 'primary-button'));
+      } else if (entryMode === 'automatic') {
+        progress.append(uiButton(pending.length === fixtures.length ? 'Simulate all games' : 'Simulate remaining games', () => {
+          for (const { game, tie } of pending) settle(game, simulate(game, tie), false);
+          save();
+          render();
+        }, 'primary-button'));
+      }
+    };
+    const refresh = () => {
+      refreshProgress();
+      sidebar.replaceChildren();
+      showTables(sidebar, standings(project.teams, games, season.tieOrder), games);
+    };
+    refreshProgress();
     toolbar.append(lead, actions);
     section.append(toolbar);
     const list = element('div', '', 'game-list league-stack');
-    fixtures.forEach(({ game, tie }) => list.append(fixtureCard(game, tie)));
+    fixtures.forEach(({ game, tie }) => list.append(fixtureCard(game, tie, refresh)));
     matchList.append(list);
     if (season.phase === 'regular') {
       const playing = new Set(fixtures.flatMap(({ game }) => [game.home, game.away]));
       const idle = project.teams.filter((team) => !playing.has(team.id));
       if (idle.length) matchList.append(element('p', 'Byes: ' + idle.map((team) => team.name).join(', ')));
     }
-    if (!pending.length && season.phase === 'regular') section.append(element('p', 'Results are complete. Review the standings before continuing.'));
+
   }
   if (season.playoff) section.append(element('h3', 'Playoff bracket'), renderBracket(season.playoff));
   showTables(sidebar, rows, games);
   layout.append(matchList, sidebar);
   section.append(layout);
-  if (season.phase !== 'complete' && currentGames(season).every(({ game }) => game.result)) {
-    section.append(uiButton(season.phase === 'regular' && season.week === season.weeks.length - 1
-      ? project.playoff.size ? 'Start playoffs' : 'Finish season' : 'Advance', advanceWeek, 'primary-button'));
-  }
   return section;
 }
 

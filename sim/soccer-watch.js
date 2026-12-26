@@ -33,9 +33,11 @@ export function element(tag, content, className = '') {
 }
 
 function showScore(container, names, score) {
+  const numbers = element('div', '', 'score-number');
+  numbers.append(element('span', score[0]), element('b', '–'), element('span', score[1]));
   container.replaceChildren(
     teamLabel(names[0], true),
-    element('strong', score.join('–')),
+    numbers,
     teamLabel(names[1], true)
   );
 }
