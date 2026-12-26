@@ -1,0 +1,120 @@
+.sport-switch {
+  display: flex;
+  gap: 6px;
+  margin-inline-start: 10px;
+}
+
+.sport-switch .sport-badge {
+  margin: 0;
+  text-decoration: none;
+}
+
+.sport-switch [aria-current="page"] {
+  background: var(--blue);
+  border-color: var(--blue-strong);
+}
+
+.soccer h2 {
+  margin: 0 0 16px;
+  font-size: 18px;
+}
+
+.soccer-teams,
+.soccer-goal-columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.soccer fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+
+.soccer label {
+  display: grid;
+  gap: 5px;
+  margin: 10px 0;
+  font-size: 13px;
+}
+
+.soccer label[hidden] { display: none; }
+
+.soccer select,
+.soccer input[type="number"] {
+  width: 100%;
+  min-height: 34px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: #fff;
+  padding: 5px 8px;
+  font-size: 14px;
+}
+
+.soccer select { appearance: auto; }
+.soccer label.soccer-neutral { display: flex; }
+
+.soccer-score {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 10px;
+  text-align: center;
+}
+
+.soccer-score strong,
+.soccer-clock { font-size: 28px; }
+
+.soccer-result-note,
+.soccer-watch-body {
+  text-align: center;
+}
+
+.soccer-goal-columns {
+  border-top: 1px solid var(--line);
+  margin-top: 16px;
+  padding-top: 12px;
+  text-align: center;
+}
+
+.soccer-goal-columns ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.soccer-goal-columns li { margin-bottom: 6px; }
+.soccer-watch-body { padding: 24px; }
+.soccer-clock { margin-top: 14px; }
+.soccer-goal { margin-top: 14px; }
+.soccer-goal span { display: block; font-size: 32px; }
+.soccer-goal strong { display: block; }
+
+.penalty-row {
+  display: grid;
+  grid-template-columns: minmax(88px, 130px) repeat(5, 16px);
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 10px 0;
+  text-align: left;
+}
+
+.penalty-dot {
+  width: 16px;
+  height: 16px;
+  border: 1px solid #000;
+  border-radius: 50%;
+  background: #fff;
+}
+
+.penalty-dot[data-result="scored"] { background: #24824a; }
+.penalty-dot[data-result="missed"] { background: #c3362e; }
+
+@media (max-width: 440px) {
+  .sport-switch { margin-inline-start: 6px; }
+  .sport-switch .sport-badge { font-size: 10px; padding: 4px 5px; }
+}

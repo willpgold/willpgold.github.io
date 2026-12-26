@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#b42200" />
+  <title>Soccer | GOLD SIMS</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css?v=76e0d01" />
+  <link rel="stylesheet" href="soccer.css?v=d305a9c" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="header-brand">
+      <a class="site-home-link" href="./" aria-label="Back to the GOLD SIMS hub" title="Back to GOLD SIMS"><span aria-hidden="true">←</span></a>
+      <a class="brand" href="./" aria-label="GOLD SIMS hub"><span class="brand-gold">GOLD</span><span class="brand-name">SIMS</span></a>
+      <nav class="sport-switch" aria-label="Individual game sport">
+        <a class="sport-badge" href="game.html">NCAAF</a>
+        <a class="sport-badge" href="soccer.html" aria-current="page">Soccer</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="soccer">
+    <h1>Soccer match simulator</h1>
+    <div class="sim-layout">
+      <form class="setup-card" id="soccer-settings">
+        <h2>Set up the match</h2>
+        <div class="soccer-teams">
+          <fieldset>
+            <legend>Home team</legend>
+            <label>Team <select name="home"></select></label>
+            <label>Attack <input name="homeAttack" type="number" min="0" max="100" required value="80"></label>
+            <label>Defense <input name="homeDefense" type="number" min="0" max="100" required value="80"></label>
+          </fieldset>
+          <fieldset>
+            <legend>Away team</legend>
+            <label>Team <select name="away"></select></label>
+            <label>Attack <input name="awayAttack" type="number" min="0" max="100" required value="80"></label>
+            <label>Defense <input name="awayDefense" type="number" min="0" max="100" required value="80"></label>
+          </fieldset>
+        </div>
+        <label class="soccer-neutral"><input name="neutral" type="checkbox"> Neutral venue</label>
+        <label>If tied after 90′
+          <select name="tieRule">
+            <option value="draw">End in a draw</option>
+            <option value="extra">Extra time</option>
+          </select>
+        </label>
+        <label id="extra-options" hidden>Extra time format
+          <select name="extraRule" disabled>
+            <option value="golden">Golden goal</option>
+            <option value="shootout">Extra time + penalty shootout</option>
+          </select>
+        </label>
+        <p id="soccer-error" class="error-message" role="alert" hidden></p>
+        <div class="action-buttons">
+          <button class="run-button" type="submit">Simulate match</button>
+          <button class="watch-button" type="submit" value="watch">Watch simulation</button>
+        </div>
+      </form>
+      <section class="result-card" aria-labelledby="soccer-result-title">
+        <h2 id="soccer-result-title">Match result</h2>
+        <div id="soccer-result" aria-live="polite"><p>Ready for kickoff.</p></div>
+      </section>
+    </div>
+  </main>
+  <dialog class="watch-dialog soccer-watch" id="soccer-watch" aria-labelledby="soccer-watch-title">
+    <div class="dialog-head">
+      <h2 id="soccer-watch-title">Live match</h2>
+      <button class="close-dialog" id="soccer-close" type="button" aria-label="Close simulation">×</button>
+    </div>
+    <div class="soccer-watch-body">
+      <div class="soccer-score" id="soccer-live-score"></div>
+      <div class="soccer-clock" id="soccer-minute"></div>
+      <div class="soccer-goal" id="soccer-live-goal" aria-live="polite" hidden></div>
+      <section id="soccer-shootout" aria-labelledby="soccer-shootout-title" hidden>
+        <h3 id="soccer-shootout-title">Penalty Shootout</h3>
+        <div id="soccer-penalty-rows"></div>
+        <p id="soccer-penalty-score" aria-live="polite"></p>
+      </section>
+      <p id="soccer-live-result" aria-live="polite"></p>
+    </div>
+  </dialog>
+  <script type="module" src="soccer.js?v=415ce2e"></script>
+</body>
+</html>
