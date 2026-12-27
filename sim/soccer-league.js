@@ -181,11 +181,18 @@ function pairing(playoff, a, b) {
   return { a: high, b: low, games: [format === 'legs' ? fixture(low, high) : fixture(high, low, neutral)], winner: null };
 }
 
-export function createPlayoff(seeds, settings) {
+export function createPlayoff(seeds, settings, divisionSeeds = []) {
   const size = 2 ** Math.ceil(Math.log2(seeds.length));
   const playoff = { seeds, round: 0, rounds: [], formats: settings.formats, draw: settings.draw };
   let pairs;
-  if (settings.draw === 'random') {
+  if (divisionSeeds.length) {
+    playoff.divisionSeeds = divisionSeeds;
+    playoff.divisionSize = divisionSeeds[0].teams.length;
+    pairs = divisionSeeds.flatMap(({ teams }) => {
+      const ordered = seedOrder(teams.length).map((rank) => teams[rank - 1]);
+      return Array.from({ length: teams.length / 2 }, (_, index) => ordered.slice(index * 2, index * 2 + 2));
+    });
+  } else if (settings.draw === 'random') {
     const byeCount = size - seeds.length;
     const playing = shuffle(seeds.slice(byeCount));
     pairs = [...seeds.slice(0, byeCount).map((id) => [id, null])];

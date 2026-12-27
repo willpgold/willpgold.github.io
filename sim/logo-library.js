@@ -1,4 +1,4 @@
-import { clubs, leagues } from './soccer-roster.js?v=fdfda41';
+import { clubs, leagues } from './soccer-roster.js?v=d505fff';
 
 function renderGroup(container, name, teams) {
   const details = document.createElement('details');

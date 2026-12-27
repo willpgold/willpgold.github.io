@@ -1,10 +1,10 @@
-import { clubs, leagues } from './soccer-roster.js?v=fdfda41';
+import { clubs, countries, leagues } from './soccer-roster.js?v=d505fff';
 import { simulateSoccer } from './soccer-engine.js?v=e290208';
 import { element, teamLabel, watchMatch } from './soccer-watch.js?v=e62b450';
 import {
   advancePlayoff, createPlayoff, defaultSchedule, formats, needsExtraTime,
   playoffGameRules, playoffSeeds, rankRows, scheduleLeague, shuffle, standings
-} from './soccer-league.js?v=aa42c7f';
+} from './soccer-league.js?v=0e75491';
 
 const key = 'gold-sims-soccer-projects-v1';
 const workspace = document.querySelector('#soccer-project');
@@ -45,7 +45,7 @@ function uiButton(label, action, className = 'secondary-button') {
 
 function control(label, input) {
   const wrapper = element('label', '', 'league-control');
-  wrapper.append(element('span', label), input);
+  wrapper.append(label instanceof Node ? label : element('span', label), input);
   return wrapper;
 }
 
@@ -103,15 +103,18 @@ function openForm(title, fields, submit) {
 function makeProject(preset, name) {
   return {
     id: id(), name, league: preset?.name || 'Custom League',
-    colors: preset ? { green: preset.green, blue: preset.blue, red: preset.red } : null,
-    teams: (preset?.teams || []).map((team) => ({ ...team, division: '' })),
-    divisions: [], year: 2026, schedule: { ...defaultSchedule }, extraHomes: {},
-    playoff: { size: 0, draw: 'seeded', formats: [] }, ratingMode: 'fixed', season: null, history: []
+    country: preset?.country || '',
+    colors: preset ? { green: preset.green, blue: preset.blue, red: preset.red, bottomGreen: preset.bottomGreen } : null,
+    divisionColors: preset?.divisionColors || null,
+    teams: (preset?.teams || []).map((team) => ({ ...team })),
+    divisions: (preset?.divisions || []).map((division) => ({ ...division, schedule: null })), year: 2026, schedule: { ...defaultSchedule }, extraHomes: {},
+    playoff: structuredClone(preset?.playoff || { size: 0, draw: 'seeded', formats: [] }), ratingMode: 'fixed', season: null, history: []
   };
 }
 
 function openProject(next) {
   project = next;
+  project.country ??= leagues.find(({ name }) => name === project.league)?.country || '';
   tab = project.season ? 'Season Center' : 'Setup';
   entryMode = project.season?.entryMode || 'automatic';
   render();
@@ -209,10 +212,44 @@ function roundName(fromFinal) {
 }
 
 function addClub(team) {
-  if (project.teams.some((item) => item.id === team.id || item.name.toLowerCase() === team.name.toLowerCase())) {
+  if (project.teams.some((item) => item.id === team.id || (item.country === team.country && item.name.toLowerCase() === team.name.toLowerCase()))) {
     throw new Error('That team is already on this roster.');
   }
   project.teams.push({ ...team, division: '' });
+}
+
+function availableClubs(country) {
+  const active = new Set(project.teams.map(({ id }) => id));
+  return clubs.filter((club) => club.country === country && !active.has(club.id));
+}
+
+function countryClubPicker(fixedCountry) {
+  const country = select([['', 'Choose a country'], ...countries.map((name) => [name, name])], fixedCountry || '');
+  const search = input('text', '', { required: true, placeholder: 'Type a club name' });
+  const list = document.createElement('datalist');
+  list.id = 'available-soccer-clubs';
+  search.setAttribute('list', list.id);
+  function refresh() {
+    search.value = '';
+    search.disabled = !country.value;
+    list.replaceChildren(...availableClubs(country.value).map(({ name }) => new Option(name, name)));
+  }
+  country.addEventListener('change', refresh);
+  refresh();
+  const fields = fixedCountry ? [] : [control('Country', country)];
+  return {
+    fields: [...fields, control('Club search', search), list],
+    selected: () => availableClubs(country.value).find((club) => club.name.toLowerCase() === search.value.trim().toLowerCase())
+  };
+}
+
+function addTeamFromCatalog(country) {
+  const picker = countryClubPicker(country);
+  openForm(country ? `Add from ${country}` : 'Add a team', picker.fields, () => {
+    const team = picker.selected();
+    if (!team) throw new Error('Choose a country and a club from the search results.');
+    addClub(team);
+  });
 }
 
 function teamPanel() {
@@ -220,25 +257,9 @@ function teamPanel() {
   section.append(element('h2', 'Teams & divisions'));
   const locked = project.season !== null;
   if (!locked) {
-    const add = document.createElement('form');
-    add.className = 'league-actions';
-    const search = input('text', '', { required: true, placeholder: 'Type a club name' });
-    const available = clubs.filter((club) => !project.teams.some((team) => team.id === club.id));
-    const list = document.createElement('datalist');
-    list.id = 'available-soccer-clubs';
-    search.setAttribute('list', list.id);
-    for (const club of available) list.append(new Option(club.name, club.name));
-    const addButton = element('button', 'Add club', 'primary-button');
-    addButton.type = 'submit';
-    add.append(control('Club search', search), list, addButton);
-    add.onsubmit = (event) => {
-      event.preventDefault();
-      const match = available.find((club) => club.name.toLowerCase() === search.value.trim().toLowerCase());
-      if (!match) return notify('Choose a club from the search results.', true);
-      try { addClub(match); } catch (error) { return notify(error.message, true); }
-      save();
-      render();
-    };
+    const add = element('div', '', 'league-actions');
+    add.append(uiButton('Add a team', () => addTeamFromCatalog(), 'primary-button'));
+    if (project.country) add.append(uiButton('Add from Country', () => addTeamFromCatalog(project.country)));
     add.append(uiButton('Create team', () => {
       const name = input('text', '', { required: true });
       const logo = input('url', '', { placeholder: 'https://…' });
@@ -341,6 +362,10 @@ function render() {
 function startSeason() {
   try {
     if ([...workspace.querySelectorAll('input[type="number"]')].some((field) => !field.reportValidity())) return;
+    if (project.playoff.separateDivisions && project.playoff.size === 16 && project.playoff.draw === 'seeded' &&
+        (project.divisions.length !== 2 || project.divisions.some(({ id }) => project.teams.filter((team) => team.division === id).length < 8))) {
+      throw new Error('The MLS bracket needs two divisions with at least eight teams in each.');
+    }
     if (project.playoff.size > project.teams.length) throw new Error('The playoff field cannot have more teams than the league.');
     const { weeks, nextExtraHomes } = scheduleLeague(project);
     project.extraHomes = nextExtraHomes;
@@ -484,7 +509,7 @@ function fixtureCard(game, tie, refresh) {
 function standingsTable(rows, colors, badges = true) {
   const classes = (index) => {
     if (!colors) return '';
-    if (index + 1 <= colors.green) return 'league-green';
+    if (index + 1 <= colors.green || index >= rows.length - (colors.bottomGreen || 0)) return 'league-green';
     if (index + 1 <= colors.blue) return 'league-blue';
     if (index >= rows.length - colors.red) return 'league-red';
     return '';
@@ -502,12 +527,18 @@ function showTables(section, rows, games) {
     const members = rows.filter((row) => row.team.division === division.id);
     if (!members.length) continue;
     section.append(element('h4', division.name),
-      standingsTable(rankRows(members, games, project.season.tieOrder), null));
+      standingsTable(rankRows(members, games, project.season.tieOrder), project.divisionColors));
   }
 }
 
 function renderBracket(playoff) {
   const section = element('div', '', 'league-bracket');
+  const divisionRank = (teamId) => playoff.divisionSeeds?.find(({ teams }) => teams.includes(teamId))?.teams.indexOf(teamId);
+  const showDivision = (index, match) => {
+    if (!playoff.divisionSeeds || index === playoff.formats.length - 1) return '';
+    const count = playoff.divisionSize / 2 ** (index + 1);
+    return playoff.divisionSeeds[Math.floor(match / count)]?.name || '';
+  };
   for (let index = 0; index < playoff.formats.length; index++) {
     const fromFinal = playoff.formats.length - 1 - index;
     const column = element('section', '', 'league-bracket-round');
@@ -518,6 +549,8 @@ function renderBracket(playoff) {
       for (let match = 0; match < 2 ** fromFinal; match++) {
         const block = element('article', '', 'league-bracket-tie');
         const previous = playoff.rounds[index - 1];
+        const label = showDivision(index, match);
+        if (label) block.append(element('strong', label));
         for (const source of [match * 2, match * 2 + 1]) {
           const winner = previous?.[source]?.winner;
           block.append(winner ? teamLabel(teamById(winner)) : element('span', `Winner of match ${source + 1}`));
@@ -527,10 +560,11 @@ function renderBracket(playoff) {
     }
     for (const [match, tie] of (round || []).entries()) {
       const block = element('article', '', 'league-bracket-tie');
-      block.append(element('small', `Match ${match + 1}`));
+      const label = showDivision(index, match);
+      block.append(element('small', label ? `${label} · Match ${match + 1}` : `Match ${match + 1}`));
       for (const teamId of [tie.a, tie.b]) {
         const row = element('div', '', 'league-seed');
-        row.append(element('span', teamId ? `#${playoff.seeds.indexOf(teamId) + 1}` : ''),
+        row.append(element('span', teamId ? `#${(divisionRank(teamId) ?? playoff.seeds.indexOf(teamId)) + 1}` : ''),
           teamId ? teamLabel(teamById(teamId)) : element('span', 'Bye'));
         if (teamId && tie.winner === teamId) row.classList.add('league-advances');
         block.append(row);
@@ -569,7 +603,7 @@ function finishSeason(winner, rows, games) {
   season.champion = winner;
   const archive = (records) => records.map(({ team, ...stats }) => ({ ...stats, team: { ...team } }));
   project.history.push({
-    year: project.year, name: project.name, champion: { ...teamById(winner) }, colors: project.colors,
+    year: project.year, name: project.name, champion: { ...teamById(winner) }, colors: project.colors, divisionColors: project.divisionColors,
     rows: archive(rows),
     divisions: project.divisions.map((division) => ({
       name: division.name,
@@ -590,7 +624,12 @@ function advanceWeek() {
       const count = Math.ceil(Math.log2(seeds.length));
       const settings = { ...project.playoff, formats: Array.from({ length: count }, (_, i) =>
         project.playoff.formats[count - 1 - i] || 'single') };
-      season.playoff = createPlayoff(seeds, settings);
+      const separate = settings.separateDivisions && settings.draw === 'seeded' && settings.size === 16;
+      const divisionSeeds = separate ? project.divisions.map(({ id, name }) => ({
+        name, teams: rankRows(rows.filter((row) => row.team.division === id), games, season.tieOrder)
+          .slice(0, 8).map((row) => row.team.id)
+      })) : [];
+      season.playoff = createPlayoff(separate ? divisionSeeds.flatMap(({ teams }) => teams) : seeds, settings, divisionSeeds);
       season.phase = 'playoff';
     } else finishSeason(rows[0].team.id, rows, games);
   } else {
@@ -599,6 +638,63 @@ function advanceWeek() {
   }
   save();
   render();
+}
+
+function canReviewRoster() {
+  return Boolean(project.colors?.red && leagues.filter(({ country }) => country === project.country).length > 1);
+}
+
+function reviewRoster(rows) {
+  const count = project.colors.red;
+  const candidates = rows.slice(-count).filter((_, index) =>
+    rows.length - Math.min(count, rows.length) + index >= Math.max(project.colors.green, project.colors.blue));
+  const leaving = candidates.map(({ team }) => {
+    const box = input('checkbox', team.id);
+    return { box, label: control(teamLabel(team), box) };
+  });
+  for (const { box, label } of leaving) {
+    label.classList.add('roster-review-choice');
+    box.checked = true;
+  }
+  const available = availableClubs(project.country);
+  const search = input('search', '', { placeholder: 'Search clubs' });
+  const incoming = available.map((team) => {
+    const box = input('checkbox', team.id);
+    const label = control(teamLabel(team), box);
+    label.classList.add('roster-review-choice');
+    return { team, box, label };
+  });
+  const list = element('div', '', 'roster-review-list');
+  list.append(...incoming.map(({ label }) => label));
+  const allowance = element('p', '');
+  const limit = () => leaving.filter(({ box }) => box.checked).length;
+  function refresh() {
+    const query = search.value.trim().toLowerCase();
+    const selected = incoming.filter(({ box }) => box.checked).length;
+    allowance.textContent = `${selected} of up to ${limit()} replacements selected.`;
+    for (const { team, box, label } of incoming) {
+      label.hidden = !box.checked && !team.name.toLowerCase().includes(query);
+      box.disabled = !box.checked && selected >= limit();
+    }
+  }
+  openForm('Review promotion and relegation', [
+    element('h3', 'Relegation candidates'),
+    element('p', leaving.length ? 'Uncheck any club you want to keep.' : 'There are no clubs in the red zone.'),
+    ...leaving.map(({ label }) => label),
+    element('h3', `Promote from ${project.country}`),
+    allowance, control('Find a replacement', search), list
+  ], () => {
+    const outgoing = new Set(leaving.filter(({ box }) => box.checked).map(({ box }) => box.value));
+    const replacements = incoming.filter(({ box }) => box.checked).map(({ team }) => team);
+    if (replacements.length > outgoing.size) throw new Error('Choose no more than one replacement per departing club.');
+    if (project.teams.length - outgoing.size + replacements.length < 2) throw new Error('Keep at least two clubs in the league.');
+    project.teams = project.teams.filter(({ id }) => !outgoing.has(id));
+    project.teams.push(...replacements.map((team) => ({ ...team, division: '' })));
+    nextYear();
+  });
+  dialogForm.oninput = refresh;
+  dialogForm.querySelector('[type="submit"]').textContent = `Confirm and start ${project.year + 1}`;
+  refresh();
 }
 
 function nextYear() {
@@ -631,7 +727,11 @@ function seasonPanel() {
   if (season.phase === 'complete') {
     const champ = element('h2', 'Champion · ');
     champ.append(teamLabel(teamById(season.champion)));
-    section.append(champ, uiButton(`Start ${project.year + 1}`, nextYear, 'primary-button'));
+    section.append(champ);
+    if (canReviewRoster()) {
+      section.append(uiButton('Review promotion and relegation', () => reviewRoster(rows), 'primary-button'));
+    }
+    section.append(uiButton(`Start ${project.year + 1} with the same clubs`, nextYear, canReviewRoster() ? 'secondary-button' : 'primary-button'));
   } else {
     const round = season.playoff;
     const fixtures = currentGames(season);
@@ -694,7 +794,7 @@ function historyPanel() {
     section.append(uiButton(`${year.year} · ${year.champion.name}`, () => {
       const tables = [teamLabel(year.champion), element('h3', 'Final standings'), standingsTable(year.rows, year.colors)];
       for (const division of year.divisions) {
-        if (division.rows.length) tables.push(element('h3', division.name), standingsTable(division.rows, null));
+        if (division.rows.length) tables.push(element('h3', division.name), standingsTable(division.rows, year.divisionColors));
       }
       openForm(`${year.year} results`, tables, () => {});
       dialogForm.querySelector('[type="submit"]').hidden = true;

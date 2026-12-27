@@ -266,3 +266,16 @@
   .league-fixture .soccer-team-stack strong { font-size: 8px; }
   .soccer .rating-inputs input { padding: 0 5px; }
 }
+
+.roster-review-choice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.roster-review-choice[hidden] { display: none; }
+
+.roster-review-list {
+  max-height: 230px;
+  overflow: auto;
+}

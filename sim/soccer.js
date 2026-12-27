@@ -1,5 +1,5 @@
 import { simulateSoccer } from './soccer-engine.js?v=e290208';
-import { clubs } from './soccer-roster.js?v=fdfda41';
+import { clubs, countries } from './soccer-roster.js?v=d505fff';
 import { renderResult, teamLabel, watchMatch } from './soccer-watch.js?v=e62b450';
 
 const form = document.querySelector('#soccer-settings');
@@ -22,7 +22,7 @@ for (const [side, select] of [fields.home, fields.away].entries()) {
   function updateCustom() {
     const team = clubs.find((club) => club.id === select.value);
     const enabled = select.value === 'custom';
-    const selected = team || { name: custom.value.trim() || 'Custom team' };
+    const selected = team || { name: enabled ? custom.value.trim() || 'Custom team' : 'Choose a team' };
     const ratingLabel = teamLabel(selected);
     const ratingCrest = document.createElement('span');
     ratingCrest.className = 'rating-logo';
@@ -44,11 +44,19 @@ for (const [side, select] of [fields.home, fields.away].entries()) {
   select.addEventListener('change', updateCustom);
   custom.addEventListener('input', updateCustom);
   updateCustom();
-  createSearchPicker(select);
+  createSearchPicker(select, prefix);
 }
 
-function createSearchPicker(select) {
+function createSearchPicker(select, side) {
   const wrap = select.closest('.select-wrap');
+  const country = document.createElement('select');
+  country.setAttribute('aria-label', `${side === 'home' ? 'Home' : 'Away'} team country`);
+  country.className = 'soccer-country-picker';
+  countries.forEach((name) => country.add(new Option(name, name)));
+  country.value = clubs.find(({ id }) => id === select.value)?.country || '';
+  const countryLabel = document.createElement('label');
+  countryLabel.append('Country', country);
+  wrap.before(countryLabel);
   const search = document.createElement('input');
   search.type = 'text';
   search.className = 'team-picker-input';
@@ -73,7 +81,7 @@ function createSearchPicker(select) {
   }));
   function close() {
     list.hidden = true;
-    search.value = select.selectedOptions[0].text;
+    search.value = select.selectedOptions[0]?.text || '';
   }
   function choose(value) {
     select.value = value;
@@ -83,7 +91,7 @@ function createSearchPicker(select) {
   }
   function show(value) {
     const query = normalize(value.trim());
-    const matches = options.filter(({ name }) => normalize(name).includes(query));
+    const matches = options.filter(({ name, club }) => (!club || club.country === country.value) && normalize(name).includes(query));
     list.replaceChildren();
     for (const { value, name, club } of matches) {
       const button = document.createElement('button');
@@ -107,6 +115,13 @@ function createSearchPicker(select) {
     }
     list.hidden = false;
   }
+  country.addEventListener('change', () => {
+    select.selectedIndex = -1;
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+    search.value = '';
+    search.focus();
+    show('');
+  });
   search.addEventListener('focus', () => { search.select(); show(''); });
   search.addEventListener('click', () => { if (list.hidden) { search.select(); show(''); } });
   search.addEventListener('input', () => show(search.value));
@@ -145,12 +160,13 @@ fields.tieRule.addEventListener('change', () => {
 
 form.addEventListener('submit', (event) => {
   event.preventDefault();
-  const names = [
-    fields.customHome.disabled ? fields.home.selectedOptions[0].textContent : fields.customHome.value.trim(),
-    fields.customAway.disabled ? fields.away.selectedOptions[0].textContent : fields.customAway.value.trim()
+  const matchup = [
+    clubs.find(({ id }) => id === fields.home.value) || { name: fields.customHome.disabled ? '' : fields.customHome.value.trim() },
+    clubs.find(({ id }) => id === fields.away.value) || { name: fields.customAway.disabled ? '' : fields.customAway.value.trim() }
   ];
+  const [home, away] = matchup;
   const error = document.querySelector('#soccer-error');
-  if (names.some((name) => !name) || names[0].toLowerCase() === names[1].toLowerCase()) {
+  if (!home.name || !away.name || (home.id && away.id ? home.id === away.id : home.name.toLowerCase() === away.name.toLowerCase())) {
     error.textContent = 'Enter two different team names.';
     error.hidden = false;
     return;
@@ -161,10 +177,6 @@ form.addEventListener('submit', (event) => {
     away: { attack: fields.awayAttack.valueAsNumber, defense: fields.awayDefense.valueAsNumber },
     neutral: fields.venue.value === 'neutral',
     tieRule: fields.tieRule.value === 'extra' ? fields.extraRule.value : 'draw'
-  });
-  const matchup = names.map((name, side) => {
-    const select = side === 0 ? fields.home : fields.away;
-    return clubs.find((club) => club.id === select.value) || { name };
   });
   if (event.submitter?.value === 'watch') watchMatch(matchup, match, () => renderResult(result, matchup, match));
   else renderResult(result, matchup, match);
