@@ -1,7 +1,7 @@
 const cdn = 'https://a.espncdn.com/i/teamlogos/soccer/500/';
 const club = (entry) => {
-  const [name, id, rating] = entry.split('|');
-  return { id, name, rating: Number(rating), logo: id.startsWith('https:') ? id : cdn + id + '.png' };
+  const [name, id, rating, logo] = entry.split('|');
+  return { id, name, rating: Number(rating), logo: logo || (id.startsWith('https:') ? id : cdn + id + '.png') };
 };
 
 function preset(country, name, green, blue, red, entries, settings = {}) {
@@ -454,7 +454,7 @@ Tromso|5270|80
 Viking|510|76
 Vålerenga|2791|76`),
   preset('Norway', 'Norwegian 1. Division', 2, 2, 2, `
-Haugesund|https://www.fkh.no/_/image/dff142f0-041c-49cd-bac2-f5311254efa0:6064425925da495c54dfee7cbbcde8defc3b9897/wide-72-72/Logo%20550%202.svg|78
+Haugesund|https://www.fkh.no/_/image/dff142f0-041c-49cd-bac2-f5311254efa0:6064425925da495c54dfee7cbbcde8defc3b9897/wide-72-72/Logo%20550%202.svg|78|https://assets.footylogos.com/logos/fk-haugesund/fk-haugesund-logo-footylogos.svg
 Kongsvinger|https://www.kil.no/_/image/3d12bb1b-eade-445a-8213-d5c6e7d05c50:e04e0f190d5399d05a29ffcf07b3e2affd5222c8/wide-72-72/KIL_logo_2019888.svg|72
 Strømsgodset|https://www.godset.no/_/asset/no.seeds.app.football:000001a25c79b5d0/img/logo/sif/logo.png|76
 Ranheim|https://www.ranheimfotball.no/_/image/321f130f-f055-40da-8231-d7b75d141c7b:91fc137488fddcbbeb6be1b02b9f3e059aca5a3f/wide-72-72/RIL_nettside3.svg|69

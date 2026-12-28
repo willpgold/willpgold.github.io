@@ -1,4 +1,4 @@
-import { clubs, countries, leagues } from './soccer-roster.js?v=e210e16';
+import { clubs, countries, leagues } from './soccer-roster.js?v=4164d98';
 import { simulateSoccer } from './soccer-engine.js?v=56f82bd';
 import { element, teamLabel, watchMatch } from './soccer-watch.js?v=e62b450';
 import {
@@ -116,6 +116,13 @@ function openProject(next) {
   project = next;
   let migrated = false;
   for (const team of project.teams) {
+    if (team.logo === team.id) {
+      const defaultLogo = clubs.find(({ id }) => id === team.id)?.logo;
+      if (defaultLogo && defaultLogo !== team.logo) {
+        team.logo = defaultLogo;
+        migrated = true;
+      }
+    }
     if (Number.isFinite(team.rating)) continue;
     const { attack, defense } = team;
     if (Number.isFinite(attack) && Number.isFinite(defense)) {

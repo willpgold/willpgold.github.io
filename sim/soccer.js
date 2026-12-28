@@ -1,5 +1,5 @@
 import { simulateSoccer } from './soccer-engine.js?v=56f82bd';
-import { clubs, countries } from './soccer-roster.js?v=e210e16';
+import { clubs, countries } from './soccer-roster.js?v=4164d98';
 import { renderResult, teamLabel, watchMatch } from './soccer-watch.js?v=e62b450';
 
 const form = document.querySelector('#soccer-settings');
