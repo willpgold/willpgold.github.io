@@ -1,5 +1,5 @@
-import { simulateSoccer } from './soccer-engine.js?v=e290208';
-import { clubs, countries } from './soccer-roster.js?v=d505fff';
+import { simulateSoccer } from './soccer-engine.js?v=56f82bd';
+import { clubs, countries } from './soccer-roster.js?v=e210e16';
 import { renderResult, teamLabel, watchMatch } from './soccer-watch.js?v=e62b450';
 
 const form = document.querySelector('#soccer-settings');
@@ -34,8 +34,7 @@ for (const [side, select] of [fields.home, fields.away].entries()) {
     const crest = teamLabel(selected).querySelector('img');
     mark.replaceChildren(...(crest ? [crest] : []));
     if (team) {
-      fields[prefix + 'Attack'].value = team.attack;
-      fields[prefix + 'Defense'].value = team.defense;
+      fields[prefix + 'Rating'].value = team.rating;
     }
     label.hidden = !enabled;
     custom.disabled = !enabled;
@@ -173,8 +172,8 @@ form.addEventListener('submit', (event) => {
   }
   error.hidden = true;
   const match = simulateSoccer({
-    home: { attack: fields.homeAttack.valueAsNumber, defense: fields.homeDefense.valueAsNumber },
-    away: { attack: fields.awayAttack.valueAsNumber, defense: fields.awayDefense.valueAsNumber },
+    home: { rating: fields.homeRating.valueAsNumber },
+    away: { rating: fields.awayRating.valueAsNumber },
     neutral: fields.venue.value === 'neutral',
     tieRule: fields.tieRule.value === 'extra' ? fields.extraRule.value : 'draw'
   });

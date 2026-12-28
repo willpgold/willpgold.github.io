@@ -1,5 +1,5 @@
-import { clubs, countries, leagues } from './soccer-roster.js?v=d505fff';
-import { simulateSoccer } from './soccer-engine.js?v=e290208';
+import { clubs, countries, leagues } from './soccer-roster.js?v=e210e16';
+import { simulateSoccer } from './soccer-engine.js?v=56f82bd';
 import { element, teamLabel, watchMatch } from './soccer-watch.js?v=e62b450';
 import {
   advancePlayoff, createPlayoff, defaultSchedule, formats, needsExtraTime,
@@ -114,7 +114,21 @@ function makeProject(preset, name) {
 
 function openProject(next) {
   project = next;
+  let migrated = false;
+  for (const team of project.teams) {
+    if (Number.isFinite(team.rating)) continue;
+    const { attack, defense } = team;
+    if (Number.isFinite(attack) && Number.isFinite(defense)) {
+      team.rating = Math.max(0, Math.min(100, Math.round((attack + defense) / 2)));
+    } else {
+      team.rating = clubs.find(({ id }) => id === team.id)?.rating ?? 80;
+    }
+    delete team.attack;
+    delete team.defense;
+    migrated = true;
+  }
   project.country ??= leagues.find(({ name }) => name === project.league)?.country || '';
+  if (migrated) save();
   tab = project.season ? 'Season Center' : 'Setup';
   entryMode = project.season?.entryMode || 'automatic';
   render();
@@ -266,7 +280,7 @@ function teamPanel() {
       openForm('Create team', [control('Name', name), control('Crest URL (optional)', logo)], () => {
         if (!name.value.trim()) throw new Error('Enter a team name.');
         if (logo.value && !/^https?:\/\//i.test(logo.value)) throw new Error('Enter an HTTP or HTTPS crest URL.');
-        addClub({ id: id(), name: name.value.trim(), logo: logo.value, attack: 80, defense: 80 });
+        addClub({ id: id(), name: name.value.trim(), logo: logo.value, rating: 80 });
       });
     }));
     add.append(uiButton('Add division', () => {
@@ -297,20 +311,18 @@ function teamPanel() {
     division.setAttribute('aria-label', `${team.name} division`);
     division.disabled = locked;
     onChange(division, () => { team.division = division.value; });
-    const ratings = ['attack', 'defense'].map((side) => {
-      const rating = input('number', team[side], { min: 0, max: 100, required: true });
-      rating.disabled = locked;
-      rating.setAttribute('aria-label', `${team.name} ${side}`);
-      return onChange(rating, () => { team[side] = rating.valueAsNumber; });
-    });
+    const rating = input('number', team.rating, { min: 0, max: 100, required: true });
+    rating.disabled = locked;
+    rating.setAttribute('aria-label', `${team.name} rating`);
+    onChange(rating, () => { team.rating = rating.valueAsNumber; });
     const remove = locked ? '' : uiButton('Remove', () => {
       project.teams = project.teams.filter((item) => item.id !== team.id);
       save();
       render();
     });
-    return [teamLabel(team), division, ...ratings, remove];
+    return [teamLabel(team), division, rating, remove];
   });
-  section.append(table(['Team', 'Division', 'Attack', 'Defense', ''], rows));
+  section.append(table(['Team', 'Division', 'Rating', ''], rows));
   return section;
 }
 
@@ -702,9 +714,7 @@ function nextYear() {
   project.season = null;
   if (project.ratingMode === 'vary') {
     for (const team of project.teams) {
-      for (const field of ['attack', 'defense']) {
-        team[field] = Math.min(100, Math.max(0, team[field] + Math.floor(Math.random() * 5) - 2));
-      }
+      team.rating = Math.min(100, Math.max(0, team.rating + Math.floor(Math.random() * 5) - 2));
     }
   }
   tab = 'Setup';

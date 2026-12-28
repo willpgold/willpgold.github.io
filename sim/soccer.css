@@ -200,7 +200,7 @@
 .soccer .settings-head h2 { font-size: 15px; }
 
 .soccer .select-wrap select,
-.soccer .rating-inputs input {
+.soccer .rating-team .setting input {
   background: transparent;
   border: 0;
   color: var(--ink);
@@ -208,7 +208,7 @@
 
 .soccer-picker { min-width: 0; }
 .soccer .select-wrap select { padding-inline: 2px; font-size: 11px; }
-.soccer .rating-inputs input { min-height: 0; padding: 0; }
+.soccer .rating-team .setting input { min-height: 0; padding: 0; }
 .soccer .team-mini img { width: 100%; height: 100%; object-fit: contain; }
 .soccer .result-top { margin-bottom: 18px; }
 
@@ -245,7 +245,7 @@
   font-size: 10px;
 }
 .soccer .setting label { font-size: 8px; }
-.soccer .rating-inputs input {
+.soccer .rating-team .setting input {
   border: 1px solid #cfdde4;
   border-radius: 4px;
   background: #fff;
@@ -264,7 +264,7 @@
 .soccer-score-note:empty, .soccer-week-progress:empty { display: none; }
 @media (max-width: 440px) {
   .league-fixture .soccer-team-stack strong { font-size: 8px; }
-  .soccer .rating-inputs input { padding: 0 5px; }
+  .soccer .rating-team .setting input { padding: 0 5px; }
 }
 
 .roster-review-choice {

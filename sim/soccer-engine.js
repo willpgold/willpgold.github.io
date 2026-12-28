@@ -8,7 +8,7 @@ function chance(attack, defense) {
 
 export function simulateSoccer({ home, away, neutral, tieRule, secondLeg }, random = Math.random) {
   const bonus = neutral ? 0 : HOME_BONUS;
-  const chances = [chance(home.attack + bonus, away.defense), chance(away.attack, home.defense + bonus)];
+  const chances = [chance(home.rating + bonus, away.rating), chance(away.rating, home.rating + bonus)];
   const score = [0, 0];
   const goals = [];
   let minute = 0;

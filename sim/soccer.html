@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700;900&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="style.css?v=76e0d01" />
-  <link rel="stylesheet" href="soccer.css?v=4c3ff61" />
+  <link rel="stylesheet" href="soccer.css?v=dbfb00c" />
 </head>
 <body>
   <header class="topbar">
@@ -50,17 +50,11 @@
         <div class="rating-grid">
           <div class="rating-team">
             <div class="rating-team-name" data-rating-team="home"></div>
-            <div class="rating-inputs">
-              <div class="setting"><label for="home-attack">ATTACK</label><input id="home-attack" name="homeAttack" type="number" min="0" max="100" required value="80"></div>
-              <div class="setting"><label for="home-defense">DEFENSE</label><input id="home-defense" name="homeDefense" type="number" min="0" max="100" required value="80"></div>
-            </div>
+            <div class="setting"><label for="home-rating">RATING</label><input id="home-rating" name="homeRating" type="number" min="0" max="100" required value="80"></div>
           </div>
           <div class="rating-team">
             <div class="rating-team-name" data-rating-team="away"></div>
-            <div class="rating-inputs">
-              <div class="setting"><label for="away-attack">ATTACK</label><input id="away-attack" name="awayAttack" type="number" min="0" max="100" required value="80"></div>
-              <div class="setting"><label for="away-defense">DEFENSE</label><input id="away-defense" name="awayDefense" type="number" min="0" max="100" required value="80"></div>
-            </div>
+            <div class="setting"><label for="away-rating">RATING</label><input id="away-rating" name="awayRating" type="number" min="0" max="100" required value="80"></div>
           </div>
         </div>
         <label>If tied after 90′
@@ -105,6 +99,6 @@
       <p id="soccer-live-result" aria-live="polite"></p>
     </div>
   </dialog>
-  <script type="module" src="soccer.js?v=f2acc47"></script>
+  <script type="module" src="soccer.js?v=a009545"></script>
 </body>
 </html>
